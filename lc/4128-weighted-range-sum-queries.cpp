@@ -586,3 +586,66 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  vector<long long> rangeWeightedSum(vector<int>& a, vector<vector<int>>& queries) {
+    int n = sz(a);
+
+    struct Node { // can use fenwick tree also for range-sum
+      i64 rs, ws; // range-sum, weighted-sum
+      Node() : rs(0), ws(0) {}
+      Node(i64 rs, i64 ws) : rs(rs), ws(ws) {}
+    };
+
+    vector<Node> ST(n * 4);
+
+    function<void(int, int, int)> pull = [&] (int i, int l, int r) -> void {
+      int m = l + (r - l) / 2;
+      int left_len = m - l + 1;
+      ST[i].rs = ST[i * 2].rs + ST[i * 2 + 1].rs;
+      ST[i].ws = ST[i * 2].ws + ST[i * 2 + 1].ws + ST[i * 2 + 1].rs * left_len;
+    };
+
+    function<void(int, int, int)> build = [&] (int i, int l, int r) -> void {
+      if (l >= r) { ST[i] = Node(a[l], a[l]); return; }
+      int m = l + (r - l) / 2;
+      build(i * 2, l, m);
+      build(i * 2 + 1, m + 1, r);
+      pull(i, l, r);
+    };
+
+    build(1, 0, n - 1);
+
+    function<void(int, int, int, int)> update = [&] (int idx, int i, int l, int r) -> void {
+      if (l >= r) { ST[i] = Node(a[l], a[l]); return; }
+      int m = l + (r - l) / 2;
+      if (idx <= m) update(idx, i * 2, l, m);
+      else update(idx, i * 2 + 1, m + 1, r);
+      pull(i, l, r);
+    };
+
+    function<pii(int, int, int, int, int)> query = [&] (int i, int l, int r, int ql, int qr) -> pii {
+      if (ql <= l && r <= qr) return { ST[i].rs, ST[i].ws };
+      if (r < ql || qr < l) return { 0, 0 };
+      int m = l + (r - l) / 2;
+      auto [l_rs, l_ws] = query(i * 2, l, m, ql, qr);
+      auto [r_rs, r_ws] = query(i * 2 + 1, m + 1, r, ql, qr);
+      // Only count elements from the left child that actually fall inside [ql, qr]
+      i64 left_len = max<i64>(0, m - max(l, ql) + 1);
+      return { l_rs + r_rs, l_ws + r_ws + r_rs * left_len };
+    };
+
+    vector<long long> res;
+
+    trav(q, queries) {
+      if (q[0] == 1) {
+        a[q[1]] = q[2];
+        update(q[1], 1, 0, n - 1);
+      } else {
+        res.pb(query(1, 0, n - 1, q[1], q[2]).ss);
+      }
+    }
+
+    return res;
+  }
+};
