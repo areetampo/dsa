@@ -589,6 +589,44 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   long long maxRevenue(vector<int>& positions, vector<int>& revenue, int gap, int boost) {
+    int n = sz(positions);
+    // left[k]  = best using normal billboards among cities 0..k-1
+    // right[k] = best using normal billboards among cities k-1..n-1  (right[n+1] = 0)
+    vi left(n + 1, 0), right(n + 2, 0);
 
+    // number of cities with position <= x
+    function<i64(i64)> cntLE = [&] (i64 x) -> i64 {
+      return (i64)(upper_bound(all(positions), x) - positions.begin());
+    };
+    // first city index with position >= x
+    function<i64(i64)> firstGE = [&] (i64 x) -> i64 {
+      return (i64)(lower_bound(all(positions), x) - positions.begin());
+    };
+
+    fo(i, 1, n + 1) {
+      i64 pos = positions[i - 1], rev = revenue[i - 1];
+      left[i] = left[i - 1];
+      smax(left[i], left[cntLE(pos - gap)] + rev);
+    }
+
+    fr(i, n, 1) {
+      i64 pos = positions[i - 1], rev = revenue[i - 1];
+      right[i] = right[i + 1];
+      smax(right[i], right[firstGE(pos + gap) + 1] + rev);
+    }
+
+    i64 res = left[n]; // all normal billboards, no digital
+
+    fo(i, 1, n + 1) {
+      i64 pos = positions[i - 1], rev = revenue[i - 1];
+
+      // digital at i: others must be >= 2*gap away
+      i64 g2 = 2ll * gap;
+      i64 l = cntLE(pos - g2);
+      i64 r = firstGE(pos + g2);
+      smax(res, (i64)boost * rev + left[l] + right[r + 1]);
+    }
+
+    return res;
   }
 };
