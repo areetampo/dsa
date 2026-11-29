@@ -615,13 +615,23 @@ class Solution {
     trav(i, requests) {
       int u = i[0], v = i[1];
       int pu = get_par(u), pv = get_par(v);
+      bool can_unite = 1;
 
       trav(j, restrictions) {
         int a = j[0], b = j[1];
         int pa = get_par(a), pb = get_par(b);
 
-        if ()
+        if (min(pu, pv) == min(pa, pb) && max(pu, pv) == max(pa, pb)) {
+          can_unite = 0; break;
+        }
+      }
+
+      res.pb(can_unite);
+      if (can_unite) {
+        unite(u, v);
       }
     }
+
+    return res;
   }
 };
