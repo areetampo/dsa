@@ -346,7 +346,7 @@ public:
             next[i] = next_idx - 1;
         }
 
-        vi comp(n); 
+        vi comp(n);
         int id = 0;
         fo(i, 0, n - 1) {
             comp[i] = id;
@@ -362,7 +362,7 @@ public:
         fo(k, 0, log)
             fo(i, 0, n)
                 up[i][k] = k == 0 ? next[i] : up[ up[i][k - 1] ][k - 1];
-    
+
         // dbg(d); dbg(up);
 
         // answer queries
@@ -378,13 +378,13 @@ public:
             if (l == r) { res.pb(0); continue; }
 
             // dbg(d[l], d[r]);
-            
+
             // always reachable now in a matter of how many steps
             int dist = 0, curr = l;
 
             fr(k, log - 1, 0)
-                if (up[curr][k] < r) 
-                    curr = up[curr][k], 
+                if (up[curr][k] < r)
+                    curr = up[curr][k],
                     dist += 1 << k;
 
             res.pb(dist + 1);
