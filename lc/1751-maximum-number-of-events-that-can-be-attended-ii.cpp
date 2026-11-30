@@ -590,28 +590,32 @@ class Solution {
   public:
   int maxValue(vector<vector<int>>& events, int k) {
     int n = sz(events);
-    vvi dp(k + 1, vi(n + 2, 0));
-    // dp[j][i] = max value from last (n - i) events taking atmost j events
-    // last n+1 idx as a buffer for no out of bounds after bin srch
-
-    // sorted by start times, build dp backwards
     sort(all(events), [&] (CA x, CA y) {
-      return x[0] == y[0] ? x[1] < y[1] : x[0] < y[0];
+      return x[0] < y[0];
     });
-    dbg(events);
 
-    fo(j, 1, k + 1) {
-      fr(i, n - 1, 0) {
-        dp[j][i] = dp[j - 1][i];
-        int lb = lower_bound(events.begin() + i + 1, events.end(),
-          events[i][1], [&] (CA event, CA x) {
-          return event[0] <= x;
-        }) - events.begin() + 1;
-        smax(dp[j][i], dp[j - 1][lb] + events[i][2]);
-      }
-      dbg(dp);
+    // dp[i] = best value from events[i..n-1] using at most j events (current layer)
+    vi dp(n + 1, 0);
+
+    // precompute next non-overlapping index for each event
+    vi nxt(n);
+    fo(i, 0, n) {
+      nxt[i] = lower_bound(
+        events.begin() + i + 1, events.end(), events[i][1],
+        [&] (CA event, int x) { return event[0] <= x; }
+      ) - events.begin();
     }
 
-    return dp[k][0];
+    rep(k) {
+      vi prev(dp);
+      dp[n] = 0;
+      fr(i, n - 1, 0) {
+        int skip = dp[i + 1];                    // current layer
+        int take = events[i][2] + prev[nxt[i]];  // previous layer
+        dp[i] = max(skip, take);
+      }
+    }
+
+    return dp[0];
   }
 };
