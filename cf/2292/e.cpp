@@ -547,45 +547,5 @@ void precomp() {
 void solve() {
   i64 a, x, k; cin >> a >> x >> k;
 
-  i64 ahead = a, behind = 0, step = 1, best = a;
-
-  UMap<i64, pii> seen; // gap -> {ahead, k}
-
-  while (1) {
-    ahead += x;
-
-    if (behind + step < ahead) {
-      behind += step;
-      step *= 2;
-      best = ahead;
-      continue;
-    }
-
-    if (k == 0 || behind + 1 >= ahead) break;
-
-    behind++;
-    step = 2;
-    k--;
-    best = ahead;
-
-    i64 gap = ahead - behind;
-
-    if (seen.contains(gap)) {
-      auto [prev_ahead, prev_k] = seen[gap];
-
-      i64 cycle_len = prev_ahead - ahead;
-      i64 cycle_k = prev_k - k;
-      i64 jumps = k / cycle_k;
-
-      ahead -= jumps * cycle_len;
-      behind -= jumps * cycle_len;
-      k -= jumps * cycle_k;
-
-      seen.clear();
-    } else {
-      seen[gap] = { ahead, k };
-    }
-  }
-
-  cout << best << endl;
+  
 }
