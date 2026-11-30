@@ -607,7 +607,7 @@ class Codec {
     while (!q.empty()) {
       auto node = q.front(); q.pop();
       if (node) {
-        res += to_string(node->val); // preserves -ve sign
+        res += to_string(node->val);
         q.push(node->left);
         q.push(node->right);
       } else {
