@@ -591,7 +591,42 @@ class Solution {
   int maxScore(vector<vector<int>>& g) {
     int n = sz(g), m = sz(g[0]);
 
-    // atleast 1 move
-    // path sum = (c2 - c1) + (c3 - c2) + .. + ()
+    // Need at least 1 move.
+    // Path sum telescopes: (c2 - c1) + (c3 - c2) + ... + (cx - c(x-1)) = cx - c1
+    // So we want two cells (start, end), where end is right/down of start,
+    // that maximize g[end] - g[start].
+
+    int res = imin;
+
+    // up[j] = min of column j over all rows processed so far
+    vector<int> up(g[0]);
+
+    // ---- First row ----
+    // Cells can only be reached from the left, so track a running prefix min.
+    int rowMin = g[0][0];
+    fo(j, 1, m) {
+      smax(res, g[0][j] - rowMin);
+      smin(rowMin, g[0][j]);
+    }
+
+    // ---- Remaining rows ----
+    fo(i, 1, n) {
+      // First cell of the row: can only come from above
+      smax(res, g[i][0] - up[0]);
+      smin(up[0], g[i][0]);
+
+      // mn = min over the rectangle of cells above/left of the current cell
+      int mn = up[0];
+
+      fo(j, 1, m) {
+        smin(mn, up[j]);               // fold in column j's min from rows above
+        smax(res, g[i][j] - mn);       // best score ending at (i, j)
+
+        smin(mn, g[i][j]);             // carry to the next column in this row
+        smin(up[j], g[i][j]);          // carry to the next row
+      }
+    }
+
+    return res;
   }
 };
