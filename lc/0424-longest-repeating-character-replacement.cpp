@@ -589,6 +589,18 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int characterReplacement(string s, int k) {
+    array<int, 26> cnt{};
+    int maxf = 0; // highest frequency seen in any window so far
+    int i = 0;
 
+    fo(j, 0, sz(s)) {
+      smax(maxf, ++cnt[s[j] - 'A']);
+
+      // Window is invalid: slide it by one instead of shrinking it.
+      if (j - i + 1 - maxf > k) cnt[s[i++] - 'A']--;
+    }
+
+    // The window never shrinks, so its final size is the best size.
+    return sz(s) - i;
   }
 };

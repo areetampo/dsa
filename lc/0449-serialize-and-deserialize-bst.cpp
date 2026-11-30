@@ -597,46 +597,86 @@ static const int _fast_io = [] () {
  */
 class Codec {
   public:
-
-  // Encodes a tree to a single string.
+   // ---------------------------------------------------------------------
+   // WHY THIS IS DIFFERENT FROM STORING NULLS
+   // A general binary tree needs null markers because its shape is not
+   // determined by the values alone. Preorder [1,2,3] could be a left chain,
+   // a right chain, or a root with two children.
+   //
+   // A BST has an extra rule: left < node < right. That rule tells us where
+   // every value belongs, so preorder + the ordering rule recovers the shape
+   // uniquely. We store only n tokens instead of ~2n+1 (n values + n+1
+   // nulls), so the string is about half the size and no sentinels are needed.
+   // ---------------------------------------------------------------------
   string serialize(TreeNode* root) {
-    if (!root) return "";
-    string l = serialize(root->left);
-    string r = serialize(root->right);
-    return to_string(root->val) + (l != "" ? "," + l : "") + (r != "" ? "," + r : "");
+    string res;
+    // Append into one shared string. The earlier version built and copied
+    // substrings at every level (l + "," + r), which is O(n^2) on a skewed tree.
+    function<void(TreeNode*)> dfs = [&] (TreeNode* node) {
+      if (!node) return;
+      if (!res.empty()) res += ',';
+      res += to_string(node->val);
+      dfs(node->left);
+      dfs(node->right);
+    };
+    dfs(root);
+    return res;
   }
 
-  // Decodes your encoded data to tree.
   TreeNode* deserialize(string data) {
-    vector<TreeNode*> list;
-    fo(i, 0, sz(data)) {
-      if (data[i] == ',') continue;
-      int ni = i;
-      while (ni < sz(data) && data[ni] != ',') ni++;
-      list.pb(new TreeNode(stoi(data.substr(i, ni - i))));
-      i = ni;
+    // Parse "5,3,2,4,7" into integers.
+    vector<int> vals;
+    for (int i = 0; i < (int)data.size();) {
+      int j = i;
+      while (j < (int)data.size() && data[j] != ',') j++;
+      vals.push_back(stoi(data.substr(i, j - i)));
+      i = j + 1;  // skip the comma
     }
 
-    TreeNode* root = list[0];
+    // ---------------------------------------------------------------------
+    // DUPLICATES
+    // A BST with duplicates is only well-defined once you fix a convention.
+    // The bounds below encode "duplicates go RIGHT": left < node <= right.
+    //
+    //   duplicates RIGHT (this code):  left = [lo, v-1],  right = [v, hi]
+    //   duplicates LEFT:               left = [lo, v],    right = [v+1, hi]
+    //
+    // The convention used here must match the one used when the tree was
+    // built. If duplicates can go either way in the same tree, preorder alone
+    // is ambiguous (you can't tell whether the second 2 is a left or right
+    // child). Then either store nulls like the first version, or keep a
+    // `count` field per node and make the tree strict again.
+    // ---------------------------------------------------------------------
 
-    queue<TreeNode*> q;
-    q.push(root);
-    int i = 1;
-    while (i < sz(list) && !q.empty()) {
-      TreeNode* cur = q.front(); q.pop();
-      if (i < sz(list)) {
-        cur->left = list[i];
-        if (list[i]) q.push(cur->left);
-        i++;
-      }
-      if (i < sz(list)) {
-        cur->right = list[i];
-        if (list[i]) q.push(cur->right);
-        i++;
-      }
-    }
+    // ---------------------------------------------------------------------
+    // WHY VALUE BOUNDS ARE FASTER THAN THE INDEX-RANGE VERSION
+    // Old version: for each node it scanned list[l+1..r] to find where the
+    // right subtree starts. On a left-skewed tree (5,4,3,2,1) every scan
+    // runs to the end of the range:
+    //   n + (n-1) + (n-2) + ... = O(n^2)
+    //
+    // New version: we never search for a split point. We keep a single
+    // cursor `idx` into the preorder list, and each call only asks "does
+    // vals[idx] fit in the allowed range (lo..hi)?"
+    //   - fits:     it must be the root of this subtree. Consume it (idx++)
+    //               and build left, then right, with tighter bounds.
+    //   - no fit:   this subtree is empty, return nullptr in O(1).
+    // Every value is consumed exactly once, and there are at most 2n+1
+    // calls (each node spawns two child calls), so total work is O(n).
+    // ---------------------------------------------------------------------
+    int idx = 0;
+    function<TreeNode* (i64, i64)> build = [&] (i64 lo, i64 hi) -> TreeNode* {
+      if (idx == (int)vals.size()) return nullptr;
+      int v = vals[idx];
+      if (v < lo || v > hi) return nullptr;  // next value belongs elsewhere
+      idx++;
+      TreeNode* root = new TreeNode(v);
+      root->left = build(lo, (i64)v - 1);  // strictly smaller
+      root->right = build(v, hi);                // >= v (duplicates go right)
+      return root;
+    };
 
-    return root;
+    return build(lmin, lmax);
   }
 };
 
