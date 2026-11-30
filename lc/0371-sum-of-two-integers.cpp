@@ -587,6 +587,18 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int getSum(int a, int b) {
+    // Use unsigned so shifting a carry into the sign bit is well-defined.
+    // Signed left shift overflow is UB in C++ (before C++20).
+    unsigned x = a, y = b;
 
+    while (y) {
+      unsigned carry = (x & y) << 1;  // positions where both bits are 1, moved left
+      x = x ^ y;                      // sum ignoring carries
+      y = carry;                      // add the carries in the next round
+    }
+
+    return (int)x;  // two's complement wraps back to the right signed value
+
+    // return b == 0 ? a : getSum(a ^ b, (unsigned)(a & b) << 1);
   }
 };
