@@ -591,6 +591,7 @@ class Solution {
   int maxScore(vector<vector<int>>& g) {
     int n = sz(g), m = sz(g[0]);
 
-    
+    // atleast 1 move
+    // path sum = (c2 - c1) + (c3 - c2) + .. + ()
   }
 };
