@@ -589,22 +589,8 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int maxScore(vector<vector<int>>& g) {
-    int n = sz(g[0]), m = sz(g);
+    int n = sz(g), m = sz(g[0]);
 
-    i64 res = lmin;
-    vi cur(n + 1, 0);
-
-    fo(j, 0, m) {
-      vi prev(cur);
-      i64 mn = 0;
-      fo(i, 0, n) {
-        cur[i + 1] = g[i][j] - min(mn, prev[i]);
-        smin(mn, cur[i + 1]);
-        if (min(i, j) > 0) smax(res, cur[i + 1]);
-      }
-      dbg(cur);
-    }
-
-    return res;
+    
   }
 };
