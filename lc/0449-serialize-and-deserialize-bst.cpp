@@ -600,25 +600,10 @@ class Codec {
 
   // Encodes a tree to a single string.
   string serialize(TreeNode* root) {
-    queue<TreeNode*> q;
-    q.push(root);
-    string res = "";
-
-    while (!q.empty()) {
-      auto node = q.front(); q.pop();
-      if (node) {
-        res += to_string(node->val);
-        q.push(node->left);
-        q.push(node->right);
-      } else {
-        res += '.';
-      }
-      res += ',';
-    }
-    res.pop_back();
-
-    dbg(res);
-    return res;
+    if (!root) return "";
+    string l = serialize(root->left);
+    string r = serialize(root->right);
+    return to_string(root->val) + (l != "" ? "," + l : "") + (r != "" ? "," + r : "");
   }
 
   // Decodes your encoded data to tree.
@@ -626,14 +611,10 @@ class Codec {
     vector<TreeNode*> list;
     fo(i, 0, sz(data)) {
       if (data[i] == ',') continue;
-      if (data[i] == '.') {
-        list.pb(nullptr);
-      } else {
-        int ni = i;
-        while (ni < sz(data) && data[ni] != ',') ni++;
-        list.pb(new TreeNode(stoi(data.substr(i, ni - i))));
-        i = ni;
-      }
+      int ni = i;
+      while (ni < sz(data) && data[ni] != ',') ni++;
+      list.pb(new TreeNode(stoi(data.substr(i, ni - i))));
+      i = ni;
     }
 
     TreeNode* root = list[0];
