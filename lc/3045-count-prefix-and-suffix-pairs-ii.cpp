@@ -635,5 +635,42 @@ class Solution {
 
     // trie approach
     
+    // A node's children are stored in one global hash map instead of a 26*26 array per node,
+    // since sum of lengths can be ~5e5 and 676 ints per node would be far too much memory.
+    // key = node * 676 + (a * 26 + b), value = child node id
+    UMap<i64, int> child;
+    child.reserve(1 << 20);
+
+    // cnt[node] = how many earlier words END exactly at this node (handles duplicates)
+    vi cnt(1, 0);   // node 0 is the root
+
+    i64 res = 0;
+    trav(w, words) {
+      int m = sz(w);
+      int cur = 0;
+
+      fo(i, 0, m) {
+        // pair of (i-th char from the front, i-th char from the back)
+        i64 key = (i64)cur * 676 + (w[i] - 'a') * 26 + (w[m - 1 - i] - 'a');
+
+        auto it = child.find(key);
+        if (it == child.end()) {
+          // new node, nothing before us ever passed through here
+          int id = sz(cnt);
+          cnt.pb(0);
+          it = child.emplace(key, id).first;
+        }
+        cur = it->second;
+
+        // every earlier word that ends at this node (depth i + 1) has a pair path equal to
+        // the first i + 1 pairs of w, so it is both a prefix and a suffix of w
+        res += cnt[cur];
+      }
+
+      // w itself ends at cur. Done after counting so w is not paired with itself,
+      // and later words will see it.
+      cnt[cur]++;
+    }
+    return res;
   }
 };
