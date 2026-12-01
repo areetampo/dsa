@@ -81,7 +81,7 @@
   "editor.renderLineHighlight": "all",
   "editor.tabSize": 2,
   "editor.gotoLocation.multipleDefinitions": "goto",
-  "editor.stickyScroll.enabled": true,
+  "editor.stickyScroll.enabled": false,
   "editor.stickyScroll.maxLineCount": 5,
   "editor.tokenColorCustomizations": {
     "textMateRules": [

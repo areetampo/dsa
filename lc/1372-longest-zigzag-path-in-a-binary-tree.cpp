@@ -598,6 +598,8 @@ class Solution {
       return { 1 + lr, 1 + rl };
     };
 
+    dfs(root);
+
     return res - 1;
   }
 };

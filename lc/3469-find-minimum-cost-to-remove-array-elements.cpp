@@ -628,8 +628,8 @@ class Solution {
       fr(first, i - 1, 0) {
         dp[i][first] = min({
           max(a[i], a[i + 1]) + dp[i + 2][first],
-          max(a[i], a[i + 1]) + dp[i + 2][first],
-          max(a[i], a[i + 1]) + dp[i + 2][first]
+          max(a[first], a[i]) + dp[i + 2][i + 1],
+          max(a[first], a[i + 1]) + dp[i + 2][i]
           });
       }
     }

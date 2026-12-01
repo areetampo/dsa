@@ -594,7 +594,7 @@ class Solution {
     while (!st.empty()) {
       int node = st.top(); st.pop();
       trav(nb, undir[node]) {
-        if (vis[node]) continue;
+        if (vis[nb]) continue;
         if (dir[node].contains(nb)) res++;
         vis[nb] = 1;
         st.push(nb);
