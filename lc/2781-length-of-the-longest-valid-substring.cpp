@@ -600,11 +600,15 @@ class Solution {
 
     TrieNode* root = new TrieNode();
 
+    // store in reverse
+    // at j trav left to check if [i..k..j] exists a k such that k..j
+    // is in forbidden: move i beyond k
     trav(w, forbidden) {
       TrieNode* cur = root;
-      trav(c, w) {
-        if (!cur->ch[c - 'a']) cur->ch[c - 'a'] = new TrieNode();
-        cur = cur->ch[c - 'a'];
+      fr(i, sz(w) - 1, 0) {
+        int j = w[i] - 'a';
+        if (!cur->ch[j]) cur->ch[j] = new TrieNode();
+        cur = cur->ch[j];
       }
       cur->eow = true;
     }
@@ -618,6 +622,7 @@ class Solution {
           if (cur->eow) i = k + 1;
         } else break;
       }
+      // dbg(i, j);
       smax(res, j - i + 1);
     }
 

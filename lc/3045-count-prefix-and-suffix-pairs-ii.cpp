@@ -589,6 +589,42 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   long long countPrefixSuffixPairs(vector<string>& words) {
+    // rolling hash approach
+    // keep a map[len of words to left of cur word] = cnt of hashes of those words
+    // check all len <= cur word.len if the hashes match prefix and suffix hash of cur word
 
+    i64 base = 31;
+    i64 mod = (1ll << 61) - 1;
+    int longest_word_len = *max_element(all(words), [&] (CA x, CA y) {
+      return sz(x) < sz(y);
+    });
+    vi pw(longest_word_len + 1, 1);
+    fo(i, 0, sz(pw)) pw[i + 1] = mulmod(pw[i], base, mod);
+
+    vector<UMap<int, int>> hashes(longest_word_len + 1);
+
+    function<pii(string&, int)> get_hash = [&] (vi& hash, int len) -> pii {
+      i64 pre = hash[len];
+      i64 suf = ;
+      return { pre, suf };
+    };
+
+    i64 res = 0;
+    trav(w, words) {
+      int n = sz(w);
+      vi hash(n + 1, 0);
+      fo(i, 0, n) hash[i + 1] = mulmod(hash[i], base, mod) + (w[i] - 'a' + 1) % mod;
+
+      fo(len, 1, n + 1) {
+        auto [pre, suf] = get_hash(hash, len);
+        if (pre == suf && hashes[len].contains(pre)) {
+          res += hashes[len][pre];
+        }
+      }
+
+      hashes[n][hash[n]]++;
+    }
+
+    return res;
   }
 };
