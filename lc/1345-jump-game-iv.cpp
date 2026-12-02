@@ -600,6 +600,7 @@ class Solution {
 
     while (!q.empty()) {
       int szz = sz(q);
+      dbg(q);
       while (szz--) {
         int i = q.front(); q.pop();
         if (i == n - 1) return steps;
@@ -613,10 +614,16 @@ class Solution {
           q.push(i + 1);
         }
         trav(j, same[a[i]]) {
+          if (j == i || j == i - 1 || j == i + 1) continue;
           if (!vis[j]) {
             vis[j] = 1;
             q.push(j);
           }
+          // else break; // all have been previously vis if one of them was vis
+          // wrong, dont use this break:
+          // even if they arent i/i+1/i-1 and same and vis,
+          // they may have been vis as a +-1 by some other value earlier
+          // without all their same being vis
         }
         same.erase(a[i]);
       }

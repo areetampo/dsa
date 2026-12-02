@@ -590,37 +590,20 @@ class Solution {
   public:
   int maxJumps(vector<int>& a, int d) {
     int n = sz(a);
-    vb vis(n, 0);
+    vi dp(n, 0);
 
-    int res = 0;
-    fo(i, 0, n) {
-      if (vis[i]) continue;
+    function<int(int)> dfs = [&] (int i) -> int {
+      if (dp[i]) return dp[i];
+      int chain = 1;
+      for (int j = i - 1; j >= max(i - d, 0) && a[i] > a[j]; j--)
+        smax(chain, 1 + dfs(j));
+      for (int j = i + 1; j <= min(i + d, n - 1) && a[i] > a[j]; j++)
+        smax(chain, 1 + dfs(j));
+      return dp[i] = chain;
+    };
 
-      int comp_size = 0;
-      queue<int> q;
-      q.push(i);
-      vis[i] = 1;
+    fo(i, 0, n) dfs(i);
 
-      while (!q.empty()) {
-        int cur = q.front(); q.pop();
-        comp_size++;
-        for (int j = cur - 1; j >= max(cur - d, 0) && a[cur] > a[j]; j--) {
-          if (!vis[j]) {
-            vis[j] = 1;
-            q.push(j);
-          }
-        }
-        for (int j = cur + 1; j <= min(cur + d, n - 1) && a[cur] > a[j]; j++) {
-          if (!vis[j]) {
-            vis[j] = 1;
-            q.push(j);
-          }
-        }
-      }
-
-      smax(res, comp_size);
-    }
-
-    return res;
+    return *max_element(all(dp)); // longest chain
   }
 };
