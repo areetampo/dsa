@@ -589,6 +589,11 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   bool canReach(string s, int minJump, int maxJump) {
+    if (s.back() == '1') return 0;
 
+    for (int i = 0, j = 0, zeros = 1; j < sz(s); j++) {
+      if (s[j] == '1') continue;
+      while (p)
+    }
   }
 };
