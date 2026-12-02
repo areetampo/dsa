@@ -599,22 +599,26 @@ class Solution {
     int steps = 0;
 
     while (!q.empty()) {
-      int i = q.front(); q.pop();
-      if (i == n - 1) return steps;
+      int szz = sz(q);
+      while (szz--) {
+        int i = q.front(); q.pop();
+        if (i == n - 1) return steps;
 
-      if (i - 1 >= 0 && !vis[i - 1]) {
-        vis[i - 1] = 1;
-        q.push(i - 1);
-      }
-      if (i + 1 < n && !vis[i + 1]) {
-        vis[i + 1] = 1;
-        q.push(i + 1);
-      }
-      trav(j, same[a[i]]) {
-        if (!vis[j]) {
-          vis[j] = 1;
-          q.push(j);
-        } else break;
+        if (i - 1 >= 0 && !vis[i - 1]) {
+          vis[i - 1] = 1;
+          q.push(i - 1);
+        }
+        if (i + 1 < n && !vis[i + 1]) {
+          vis[i + 1] = 1;
+          q.push(i + 1);
+        }
+        trav(j, same[a[i]]) {
+          if (!vis[j]) {
+            vis[j] = 1;
+            q.push(j);
+          }
+        }
+        same.erase(a[i]);
       }
 
       steps++;
