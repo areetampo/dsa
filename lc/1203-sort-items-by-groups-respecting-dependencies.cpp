@@ -586,96 +586,106 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+/*
+ * LeetCode 1203: Sort Items by Groups Respecting Dependencies
+ *
+ * Goal: order all items so that
+ *   1. every item comes after all items in its beforeItems list, and
+ *   2. items of the same group sit next to each other.
+ *
+ * Idea: topological sort on two levels.
+ *   - Give every ungrouped item (-1) its own new group, so that every
+ *     item belongs to exactly one group.
+ *   - Level 1: inside each group, order its items using only the
+ *     dependencies between items of that group.
+ *   - Level 2: order the groups. If an item depends on an item of another
+ *     group, that whole group must come first.
+ *   - Concatenate the item orders following the group order.
+ *
+ * A cycle at either level means no valid order exists, so return {}.
+ * Kahn's algorithm detects this: nodes on a cycle never reach indegree 0,
+ * so the output ends up shorter than the number of nodes.
+ *
+ * Time and space: O(n + m + E) on average, E = total size of beforeItems.
+ */
 class Solution {
   public:
   vector<int> sortItems(int n, int m, vector<int>& group, vector<vector<int>>& beforeItems) {
     UMap<int, USet<int>> items; // group -> which items
     UMap<int, int> groups; // item -> which group
 
+    // ungrouped items get fresh ids m, m+1, ... so they never clash with real groups
     fo(i, 0, n) {
-      if (group[i] == -1) continue;
-      items[group[i]].insert(i);
-      groups[i] = group[i];
+      int id = group[i] == -1 ? m++ : group[i];
+      items[id].insert(i);
+      groups[i] = id;
     }
-    fo(i, 0, n) {
-      if (group[i] != -1) continue;
-      items[sz(items)].insert(i);
-      groups[i] = sz(items) - 1;
-    }
-    dbg(items); dbg(groups);
+    // dbg(items); dbg(groups);
 
-
-    // sort items in a group by topological order
-    vvi topos(sz(groups)); // group -> items in topo order
-
-    for (auto& [grp, v] : items) {
-      UMap<int, vi> g; // directed graph
-      UMap<int, int> indegree;
-      trav(i, v) {
-        trav(j, beforeItems[i]) {
-          indegree.try_emplace(j, 0);
-          if (v.contains(j)) { // edge only if its part of group
-            g[j].pb(i);
-            indegree[i]++;
-          }
-        }
-      }
-
+    // Kahn's algorithm: appends the nodes of graph g to out in topological order
+    // every node must be a key in indegree, even if its indegree is 0
+    function<void(UMap<int, vi>&, UMap<int, int>&, vi&)> get_topo_order = [&] (UMap<int, vi>& g, UMap<int, int>& indegree, vi& out) -> void {
       queue<int> q;
+      // start with the nodes that depend on nothing
       for (auto& [node, in] : indegree) if (in == 0) q.push(node);
 
       while (!q.empty()) {
         int node = q.front(); q.pop();
-        topos[grp].pb(node);
+        out.pb(node);
+        // node is placed, so its dependents have one less thing to wait for
         trav(nb, g[node]) {
           if (--indegree[nb] == 0) {
             q.push(nb);
-            indegree.erase(nb);
           }
         }
       }
+    };
 
-      if (sz(topos[grp]) != sz(v)) return {};
+    // sort items in a group by topological order
+    vvi topos(m); // group id -> its items in topo order (m now counts the fresh ids too)
+
+    for (auto& [grp, v] : items) {
+      UMap<int, vi> g; // directed graph
+      UMap<int, int> indegree;
+      trav(j, v) {
+        indegree.try_emplace(j, 0); // register j even if it has no edges
+        trav(i, beforeItems[j]) {
+          if (v.contains(i)) { // edge only if its part of group
+            g[i].pb(j); // i must come before j
+            indegree[j]++;
+          }
+        }
+      }
+      get_topo_order(g, indegree, topos[grp]);
+      if (sz(topos[grp]) != sz(v)) return {}; // cycle inside the group
     }
 
     // sort groups in topo order
     vi gtopo;
 
-    UMap<int, vi> g;
+    UMap<int, vi> g; // group graph
     UMap<int, int> indegree;
     for (auto& [grp, v] : items) {
-      USet<int> s; // set because multiple beforItems cna belong to same group
-      trav(i, v) {
-        trav(j, beforeItems[i]) {
-          if (!v.contains(j)) { // only items not in the group
-            s.insert(groups[j]);
+      USet<int> s; // set because multiple beforeItems can belong to same group
+      trav(j, v) {
+        trav(i, beforeItems[j]) {
+          if (!v.contains(i)) { // only items not in the group
+            s.insert(groups[i]);
           }
         }
       }
-      indegree.try_emplace(grp, 0);
-      trav(i, s) {
-        indegree.try_emplace(i, 0);
+      indegree.try_emplace(grp, 0); // register the group even if it has no edges
+      trav(x, s) {
+        g[x].pb(grp); // group x must come before grp
         indegree[grp]++;
-        g[i].pb(grp);
       }
     }
 
-    queue<int> q;
-    for (auto& [node, in] : indegree) if (in == 0) q.push(node);
+    get_topo_order(g, indegree, gtopo);
+    // compare with sz(items), not m: some group ids may have no items
+    if (sz(gtopo) != sz(items)) return {}; // cycle between groups
 
-    while (!q.empty()) {
-      int node = q.front(); q.pop();
-      gtopo.pb(node);
-      trav(nb, g[node]) {
-        if (--indegree[nb] == 0) {
-          indegree.erase(nb);
-          q.push(nb);
-        }
-      }
-    }
-
-    if (sz(gtopo) != sz(items)) return {};
-
+    // lay out the groups in order, each as one contiguous block
     vector<int> res;
     trav(grp, gtopo) {
       trav(i, topos[grp]) res.pb(i);
