@@ -591,9 +591,19 @@ class Solution {
   bool canReach(string s, int minJump, int maxJump) {
     if (s.back() == '1') return 0;
 
-    for (int i = 0, j = 0, zeros = 1; j < sz(s); j++) {
-      if (s[j] == '1') continue;
-      while (p)
+    int n = sz(s);
+    vi sweep(n, 0);
+    sweep[0] = 1, sweep[1] = -1; // n >= 2
+    int ps = 0;
+    fo(i, 0, n) {
+      ps += sweep[i];
+      if (i == n - 1 && ps > 0) return 1;
+      if (s[i] == '0' && ps > 0) {
+        if (i + minJump < n) sweep[i + minJump]++;
+        if (i + maxJump + 1 < n) sweep[i + maxJump + 1]--;
+      }
     }
+
+    return 0;
   }
 };
