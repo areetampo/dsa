@@ -592,36 +592,30 @@ class Solution {
     // jump from i to j
     // i < j: a[i] > a[j]: jump right to smaller value
     // j < i: a[j] > a[i]: jump left to greater value
-    // look for next greater/smaller only
-    // other smaller/greater beyond that j can be reached from j
+    // observations:
+    // can take any greater el to left (prefix max)
+    // for right look for rightmost smaller than cur el: can take prefix max to its left
 
     int n = sz(a);
-    vi pge(n), nse(n);
-    stack<int> st;
-    fo(i, 0, n) {
-      while (!st.empty() && a[st.top()] <= a[i]) st.pop();
-      pge[i] = st.empty() ? -1 : st.top();
-      st.push(i);
-    }
-    st = stack<int>();
-    fr(i, n - 1, 0) {
-      while (!st.empty() && a[st.top()] >= a[i]) st.pop();
-      nse[i] = st.empty() ? n : st.top();
-      st.push(i);
+    vector<int> res(a);
+
+    for (int i = 1, pre_max = a[0]; i < n; i++) {
+      smax(res[i], pre_max);
+      smax(pre_max, a[i]); // keep a[i] or jump left to greater value
     }
 
-    vector<int> dp(n, 0); // dp[i] = longest chain starting from i
+    deque<int> dq; // maintain
+    for (int i = n - 2, suf_min = n - 1; i >= 0; i--) {
+      // jump right only if smaller
+      if (a[i] > a[suf_min]) {
+        smax(res[i], res[suf_min]);
+      }
+      // keep rightmost for duplicates as they may contrubite a greater prefix max
+      if (a[i] < a[suf_min]) {
+        suf_min = i;
+      }
+    }
 
-    function<int(int)> dfs = [&] (int i) -> int {
-      if (dp[i]) return dp[i];
-      
-      int left = pge[i] == -1 ? 0 : dfs(pge[i]);
-      int right = nse[i] == n ? 0 : dfs(nse[i]);
-      return dp[i] = 1 + max(left, right);
-    };
-
-    fo(i, 0, n) dfs(i);
-
-    return dp;
+    return res;
   }
 };
