@@ -591,8 +591,6 @@ class Solution {
   vector<int> sortItems(int n, int m, vector<int>& group, vector<vector<int>>& beforeItems) {
     UMap<int, USet<int>> items; // group -> which items
     UMap<int, int> groups; // item -> which group
-    UMap<int, vi> topos; // group -> items in topo order
-    
 
     fo(i, 0, n) {
       if (group[i] == -1) continue;
@@ -604,10 +602,12 @@ class Solution {
       items[sz(items)].insert(i);
       groups[i] = sz(items) - 1;
     }
-
     dbg(items); dbg(groups);
 
+
     // sort items in a group by topological order
+    vvi topos(sz(groups)); // group -> items in topo order
+
     for (auto& [grp, v] : items) {
       UMap<int, vi> g; // directed graph
       UMap<int, int> indegree;
@@ -620,13 +620,13 @@ class Solution {
           }
         }
       }
+
       queue<int> q;
       for (auto& [node, in] : indegree) if (in == 0) q.push(node);
-      vi topo;
 
       while (!q.empty()) {
         int node = q.front(); q.pop();
-        topo.pb(node);
+        topos[grp].pb(node);
         trav(nb, g[node]) {
           if (--indegree[nb] == 0) {
             q.push(nb);
@@ -635,12 +635,52 @@ class Solution {
         }
       }
 
-      if (sz(topo) != sz(g)) return {};
-      topos[grp] = topo;
+      if (sz(topos[grp]) != sz(v)) return {};
     }
 
+    // sort groups in topo order
+    vi gtopo;
 
+    UMap<int, vi> g;
+    UMap<int, int> indegree;
+    for (auto& [grp, v] : items) {
+      USet<int> s; // set because multiple beforItems cna belong to same group
+      trav(i, v) {
+        trav(j, beforeItems[i]) {
+          if (!v.contains(j)) { // only items not in the group
+            s.insert(groups[j]);
+          }
+        }
+      }
+      indegree.try_emplace(grp, 0);
+      trav(i, s) {
+        indegree.try_emplace(i, 0);
+        indegree[grp]++;
+        g[i].pb(grp);
+      }
+    }
 
+    queue<int> q;
+    for (auto& [node, in] : indegree) if (in == 0) q.push(node);
 
+    while (!q.empty()) {
+      int node = q.front(); q.pop();
+      gtopo.pb(node);
+      trav(nb, g[node]) {
+        if (--indegree[nb] == 0) {
+          indegree.erase(nb);
+          q.push(nb);
+        }
+      }
+    }
+
+    if (sz(gtopo) != sz(items)) return {};
+
+    vector<int> res;
+    trav(grp, gtopo) {
+      trav(i, topos[grp]) res.pb(i);
+    }
+
+    return res;
   }
 };
