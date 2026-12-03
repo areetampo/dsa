@@ -589,23 +589,58 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   vector<int> sortItems(int n, int m, vector<int>& group, vector<vector<int>>& beforeItems) {
-    UMap<int, vi> items;
-    UMap<int, int> groups;
+    UMap<int, USet<int>> items; // group -> which items
+    UMap<int, int> groups; // item -> which group
+    UMap<int, vi> topos; // group -> items in topo order
+    
 
     fo(i, 0, n) {
       if (group[i] == -1) continue;
-      items[group[i]].pb(i);
+      items[group[i]].insert(i);
       groups[i] = group[i];
     }
-
     fo(i, 0, n) {
       if (group[i] != -1) continue;
-      items[sz(items)].pb(i);
+      items[sz(items)].insert(i);
       groups[i] = sz(items) - 1;
     }
 
     dbg(items); dbg(groups);
 
-    
+    // sort items in a group by topological order
+    for (auto& [grp, v] : items) {
+      UMap<int, vi> g; // directed graph
+      UMap<int, int> indegree;
+      trav(i, v) {
+        trav(j, beforeItems[i]) {
+          indegree.try_emplace(j, 0);
+          if (v.contains(j)) { // edge only if its part of group
+            g[j].pb(i);
+            indegree[i]++;
+          }
+        }
+      }
+      queue<int> q;
+      for (auto& [node, in] : indegree) if (in == 0) q.push(node);
+      vi topo;
+
+      while (!q.empty()) {
+        int node = q.front(); q.pop();
+        topo.pb(node);
+        trav(nb, g[node]) {
+          if (--indegree[nb] == 0) {
+            q.push(nb);
+            indegree.erase(nb);
+          }
+        }
+      }
+
+      if (sz(topo) != sz(g)) return {};
+      topos[grp] = topo;
+    }
+
+
+
+
   }
 };
