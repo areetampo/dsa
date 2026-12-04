@@ -71,7 +71,7 @@ public:
             for (int i = idx; i < 26; i++) {
                 if (cnt[i] == 0) continue;
                 // fix first char of new order
-                auto x = 
+                auto x =
                     m(fact[chars - 1], m(d_inv, cnt[i]));
                 if (combos + x >= k) {
                     res += i + 97;
