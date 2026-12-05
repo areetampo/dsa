@@ -586,23 +586,121 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+/*
+ * LONGEST MIRROR SUBSEQUENCE
+ * ---------------------------------------------------------------
+ * A subsequence is "mirror" if sum(first half) == sum(second half).
+ * For odd length the middle element is ignored. Length 1 is always valid.
+ *
+ * KEY OBSERVATION
+ *   Any mirror subsequence of length 2w (even) or 2w+1 (odd) splits the
+ *   array at some point:
+ *     - even: first half uses indices < i, second half uses indices >= i
+ *     - odd : first half uses indices < m, middle is index m (ignored),
+ *             second half uses indices > m
+ *   Each half is just "w elements picked from a range with some sum s".
+ *   So all we need is: can the left side reach (w elements, sum s) AND
+ *   can the right side reach (w elements, sum s)? If yes, we can build
+ *   a mirror subsequence of length 2w (or 2w+1 with a middle element).
+ *
+ * TABLES
+ *   pre[i][s][w] = true if we can pick exactly w elements from a[0..i-1]
+ *                  with total sum (s - OFF)
+ *   suf[i][s][w] = true if we can pick exactly w elements from a[i..n-1]
+ *                  with total sum (s - OFF)
+ *   OFF = 500 shifts sums so negative values map to valid indices.
+ *
+ * TRANSITION (include / exclude for every element)
+ *   pre[i+1][s][w]            |= pre[i][s][w]      // exclude a[i]
+ *   pre[i+1][s + a[i]][w + 1] |= pre[i][s][w]      // include a[i]
+ *   suf is built the same way, going right to left.
+ *
+ * ANSWER
+ *   even: max 2w  where pre[i][s][w] && suf[i][s][w]       (any split i)
+ *   odd : max 2w+1 where pre[m][s][w] && suf[m+1][s][w]    (middle m)
+ *   start with 1, since a single element always works.
+ *
+ * BOUNDS
+ *   n <= 50, so each half has at most 25 elements (W = 25).
+ *   |a[i]| <= 20, so a half's sum is within [-500, 500] (S = 1001).
+ *
+ * COMPLEXITY
+ *   Time  : O(n * S * W)  ~ 51 * 1001 * 26 ~ 1.3M per table
+ *   Space : O(n * S * W)
+ */
 class Solution {
   public:
   int longestMirrorSubsequence(vector<int>& a) {
-    // a[i] in [-20,20]
-    int n = sz(a); // <= 50
-    int OFF = 500, S = 1001, W = 25;
+    int n = sz(a);
+    // sum offset so negative sums are valid indices
+    const int OFF = accumulate(all(a), 0, [&] (CA s, CA x) { return s + (x < 0 ? -x : 0); });
+    // sums range over [-500, 500]
+    const int S = accumulate(all(a), 0) + OFF * 2 + 1;
+    // max elements in one half (n / 2)
+    const int W = n / 2;
 
-    vvb pre(S, vb(W + 1, 0));
-    pre[OFF][0] = 1;
+    // ---------- prefix table ----------
+    // pre[i][s][w]: pick w elements from a[0..i-1] with sum s - OFF
+    vector<vvb> pre(n + 1, vvb(S, vb(W + 1, 0)));
+    pre[0][OFF][0] = 1;  // empty pick, sum 0, before any element
     fo(i, 0, n) {
-      fo(s, 0, S + 1) {
+      fo(s, 0, S) {
         fo(w, 0, W + 1) {
-          if (pre[s][w]) {
-            pre[s + (OFF + a[i])][w + 1] = 1;
-          }
+          if (!pre[i][s][w]) continue;
+
+          // exclude a[i]: state carries over unchanged
+          pre[i + 1][s][w] = 1;
+
+          // include a[i]: one more element, sum shifts by a[i]
+          int ns = s + a[i];
+          if (w < W && ns >= 0 && ns < S) pre[i + 1][ns][w + 1] = 1;
         }
       }
     }
+
+    // ---------- suffix table ----------
+    // suf[i][s][w]: pick w elements from a[i..n-1] with sum s - OFF
+    vector<vvb> suf(n + 1, vvb(S, vb(W + 1, 0)));
+    suf[n][OFF][0] = 1;  // empty pick, sum 0, no elements left
+    fr(i, n - 1, 0) {
+      fo(s, 0, S) {
+        fo(w, 0, W + 1) {
+          if (!suf[i + 1][s][w]) continue;
+
+          // exclude a[i]
+          suf[i][s][w] = 1;
+
+          // include a[i]
+          int ns = s + a[i];
+          if (w < W && ns >= 0 && ns < S) suf[i][ns][w + 1] = 1;
+        }
+      }
+    }
+
+    i64 res = 1;  // a single element is always a mirror subsequence
+
+    // ---------- even length: 2w ----------
+    // first half from a[0..i-1], second half from a[i..n-1]
+    // same count w and same sum s on both sides => valid
+    fo(i, 0, n + 1) {
+      fo(s, 0, S) {
+        fo(w, 1, W + 1) {  // w >= 1 skips the empty selection
+          if (pre[i][s][w] && suf[i][s][w]) smax(res, (i64)w * 2);
+        }
+      }
+    }
+
+    // ---------- odd length: 2w + 1 ----------
+    // a[i] is the middle (ignored); first half from a[0..i-1],
+    // second half from a[i+1..n-1]
+    fo(i, 0, n) {
+      fo(s, 0, S) {
+        fo(w, 1, W + 1) {
+          if (pre[i][s][w] && suf[i + 1][s][w]) smax(res, (i64)w * 2 + 1);
+        }
+      }
+    }
+
+    return (int)res;
   }
 };
