@@ -592,13 +592,14 @@ class Solution {
     children++;
     int done = min(adults / 4, children / 8);
     adults -= done * 4, children -= done * 8;
-    int units = done;
+    int units = done - 1;
 
-    if (adults < 4 && children < 8) {
-      if (adults + children > 12) units++;
-    } else if (adults < 4) {
-      //
-    } else if (children < 8) {
+    if (children == 0) {
+      // do nothing
+    } else if (adults < 4) { // children > 0
+      children += adults;
+      units += ceil_div(children, 12);
+    } else { // children > 0
       units++;
     }
 

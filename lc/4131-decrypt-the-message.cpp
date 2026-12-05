@@ -586,3 +586,33 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  string decryptMessage(string s) {
+    int n = sz(s);
+
+    int w = 0, r = 0;
+    while (r < n) {
+      if (s[r] == ' ') {
+        s[w++] = s[r++];
+        continue;
+      }
+
+      int i = r;
+      while (i < n && s[i] != '#') i++;
+
+      int j = i + 1, num = 0;
+      while (j < n && s[j] != ' ') num = num * 10 + (s[j++] - '0');
+      num %= 26;
+
+      while (r < i) {
+        s[w++] = 'a' + ((s[r++] - 'a' - num + 26) % 26);
+      }
+
+      r = j;
+    }
+
+    s.resize(w);
+    return s;
+  }
+};

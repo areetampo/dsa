@@ -586,3 +586,24 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  vector<int> rearrangeArray(vector<int>& a, long long k) {
+    // a[i] >= 1
+    // all prefix sums distinct
+
+    i64 pre = 0;
+    fo(i, 0, sz(a) - 1) {
+      if (pre + a[i] == k) {
+        // find a diff value to right (swap with left will give same prefix sum)
+        bool can = 0;
+        int j = i + 1;
+        while (j < sz(a)) if (a[j] != a[i]) { swap(a[j], a[i]); can = 1; break; } else j++;
+        if (can == 0) return vector<int>();
+      }
+      pre += a[i];
+    }
+
+    return pre + a.back() != k ? a : vector<int>();
+  }
+};
