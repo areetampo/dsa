@@ -589,21 +589,41 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   vector<int> rearrangeArray(vector<int>& a, long long k) {
-    // a[i] >= 1
+    // k,a[i] >= 1
     // all prefix sums distinct
 
+    int n = sz(a);
+    // no swaps work if total = k
+    if (accumulate(all(a), 0ll) == k) return vector<int>();
+    // no swaps work if all same and some sum == k
+    if (count(all(a), a[0]) == n) {
+      if (k % a[0] == 0 && k / a[0] <= n) return vector<int>();
+      else return a;
+    }
+
+    // always possible by doing some rearrangement
+
     i64 pre = 0;
-    fo(i, 0, sz(a) - 1) {
-      if (pre + a[i] == k) {
-        // find a diff value to right (swap with left will give same prefix sum)
-        bool can = 0;
+    fo(i, 0, n) {
+      if (pre + a[i] == k) { // only happens once
+        // find a diff value to right (if exists)
         int j = i + 1;
-        while (j < sz(a)) if (a[j] != a[i]) { swap(a[j], a[i]); can = 1; break; } else j++;
-        if (can == 0) return vector<int>();
+        while (j < n && a[j] == a[i]) j++;
+        if (j < n) { // diff value to right exists
+          swap(a[i], a[j]);
+        } else { // all same a[i:]
+          j = i - 1;
+          while (j >= 0 && a[j] == a[i]) j--;
+          // a[j] .. a[i] .. same
+          // since previously proved sum(arr) != k and all values not same and sum(a[:j]) != k
+          // i < n - 1
+          swap(a[j], a[i + 1]);
+        }
+        break;
       }
       pre += a[i];
     }
 
-    return pre + a.back() != k ? a : vector<int>();
+    return a;
   }
 };
