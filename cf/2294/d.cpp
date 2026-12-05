@@ -547,5 +547,52 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  vi freq(128);
+  int mask = 0;
+
+  trav(x, a) {
+    freq[x]++;
+    mask |= x;
+  }
+
+  vi vals;
+  fo(x, 0, 128) if (freq[x]) vals.pb(x);
+
+  i64 mn = INF;
+
+  fo(bit, 0, 7) {
+    int need = mask & ~((1 << (bit + 1)) - 1);
+    if (!(mask & (1 << bit))) continue;
+
+    int cost = 0, base = 0;
+
+    trav(x, vals) {
+      if (x & (1 << bit)) {
+        cost += freq[x];
+        base |= x;
+      }
+    }
+
+    vi dp(128, INF);
+    dp[base & need] = 0;
+
+    fo(s, 0, 128) {
+      if (dp[s] == INF) continue;
+
+      trav(x, vals) {
+        if (x & (1 << bit)) continue;
+
+        int next = s | (x & need);
+        if (next == s) continue;
+
+        dp[next] = min(dp[next], dp[s] + 1);
+      }
+    }
+
+    mn = min(mn, (i64)cost + dp[need]);
+  }
+
+  cout << (mn == INF ? 0 : max(0LL, (i64)n - mn)) << endl;
 }
