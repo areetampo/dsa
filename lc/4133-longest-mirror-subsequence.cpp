@@ -589,6 +589,20 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int longestMirrorSubsequence(vector<int>& a) {
+    // a[i] in [-20,20]
+    int n = sz(a); // <= 50
+    int OFF = 500, S = 1001, W = 25;
 
+    vvb pre(S, vb(W + 1, 0));
+    pre[OFF][0] = 1;
+    fo(i, 0, n) {
+      fo(s, 0, S + 1) {
+        fo(w, 0, W + 1) {
+          if (pre[s][w]) {
+            pre[s + (OFF + a[i])][w + 1] = 1;
+          }
+        }
+      }
+    }
   }
 };
