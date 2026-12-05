@@ -586,3 +586,22 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int candyDistribution(int adults, int children) {
+    children++;
+    int done = min(adults / 4, children / 8);
+    adults -= done * 4, children -= done * 8;
+    int units = done;
+
+    if (adults < 4 && children < 8) {
+      if (adults + children > 12) units++;
+    } else if (adults < 4) {
+      //
+    } else if (children < 8) {
+      units++;
+    }
+
+    return units * 5;
+  }
+};
