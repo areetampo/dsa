@@ -589,23 +589,25 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   string resultingString(string s) {
-    int n = sz(s), r = 1, w = 0;
+    int n = sz(s), w = -1, r = 0;
+
+    function<bool(char, char)> is_consecutive = [&] (char a, char b) -> bool {
+      if (a > b) swap(a, b);
+      return a + 1 == b || b == 'z' && a == 'a';
+    };
 
     while (r < n) {
-      if (w == -1) {
-        s[++w] = s[r++];
-        continue;
-      }
-
-      char c1 = s[w], c2 = s[r];
-      if (min(c1, c2) + 1 == max(c1, c2)) {
+      if (w != -1 && is_consecutive(s[w], s[r])) {
         w--, r++;
       } else {
-        s[w++] = s[r++];
+        s[++w] = s[r++];
       }
+      // dbg(w, r);
+      // dbg(s.substr(0, w + 1));
+      // dbg(s[r]); sl;
     }
-    
-    s.resize(w);
+
+    s.resize(w + 1);
 
     return s;
   }
