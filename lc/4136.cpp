@@ -586,3 +586,37 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int minOperations(vector<int>& a) {
+    int n = sz(a);
+
+    vi parent;
+
+    function<int(int)> par = [&] (int x) -> int {
+      while (x != parent[x]) {
+        x = parent[x] = parent[parent[x]];
+      }
+      return x;
+    };
+
+    UMap<int, int> id;
+    trav(i, a) {
+      id.try_emplace(i, sz(id));
+    }
+
+    parent.resize(sz(id));
+    iota(all(parent), 0);
+
+    int res = 0;
+    fo(i, 0, n / 2) {
+      int u = par(id[a[i]]), v = par(id[a[n - 1 - i]]);
+      if (u != v) {
+        parent[u] = v;
+        res++;
+      }
+    }
+
+    return res;
+  }
+};

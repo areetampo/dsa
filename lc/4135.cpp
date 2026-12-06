@@ -586,3 +586,52 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int minStepsToTarget(vector<vector<int>>& g, vector<int>& target) {
+    int n = sz(g), m = sz(g[0]);
+    vvi dist(n, vi(m, -1));
+    queue<pii> q;
+
+    fo(i, 0, n) {
+      if (g[i][0] & 8) {
+        dist[i][0] = 1;
+        q.push({ i, 0 });
+      }
+      if (g[i][m - 1] & 2) {
+        dist[i][m - 1] = 1;
+        q.push({ i, m - 1 });
+      }
+    }
+    fo(j, 0, m) {
+      if (g[0][j] & 1) {
+        dist[0][j] = 1;
+        q.push({ 0,j });
+      }
+      if (g[n - 1][j] & 4) {
+        dist[n - 1][j] = 1;
+        q.push({ n - 1, j });
+      }
+    }
+
+    int d[] = { -1, 0, 1, 0, -1 };
+
+    while (!q.empty()) {
+      auto [i, j] = q.front(); q.pop();
+
+      if (i == target[0] && j == target[1]) return dist[i][j];
+
+      fo(k, 0, 4) {
+        if (!(g[i][j] & (1 << k))) continue;
+
+        int ni = i + d[k], nj = j + d[k + 1];
+        if (min(ni, nj) < 0 || ni == n || nj == m || dist[ni][nj] != -1) continue;
+
+        dist[ni][nj] = dist[i][j] + 1;
+        q.push({ ni, nj });
+      }
+    }
+
+    return dist[target[0]][target[1]];
+  }
+};

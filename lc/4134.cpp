@@ -586,3 +586,20 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  vector<int> simulateArray(vector<int>& a, int k) {
+    int n = sz(a);
+
+    while (k--) {
+      vector<int> updated = { a[0] - (a[0] <= a[1]) };
+      fo(i, 1, n - 1) {
+        updated.pb(a[i] + (a[i] > a[i - 1]) - (a[i] <= a[i + 1]));
+      }
+      updated.pb(a[n - 1] + (a[n - 2] < a[n - 1]));
+      a = move(updated);
+    }
+
+    return a;
+  }
+};
