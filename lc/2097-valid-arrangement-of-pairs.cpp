@@ -589,38 +589,84 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   vector<vector<int>> validArrangement(vector<vector<int>>& pairs) {
-    int n = sz(pairs);
+    UMap<int, vector<int>> adj;
+    UMap<int, int> deg; // deg[u] = out(u) - in(u)
 
-    UMap<int, vi> adj;
-    UMap<int, int> determine_start;
-
-    fo(i, 0, n) {
-      int u = pairs[i][0], v = pairs[i][1];
-      determine_start[u]--;
-      determine_start[v]++;
-      adj[u].pb(v);
+    trav(p, pairs) {
+      int u = p[0], v = p[1];
+      adj[u].push_back(v);
+      deg[u]++;
+      deg[v]--;
     }
 
-    int start = adj.begin()->ff; // if no -1 in determine_start, start at any
-    trav(p, adj) {
-      int i = p.ff;
-      if (determine_start[-1] == -1) start = i;
+    // Start node: the one with out - in == 1 (Euler PATH start).
+    // If no such node exists, every node is balanced (Euler CIRCUIT),
+    // so any node with an outgoing edge works.
+    int start = pairs[0][0];
+    for (auto& [node, d] : deg) {
+      if (d == 1) { start = node; break; }
     }
+
+    /*
+     * ---------------- WHAT WAS WRONG WITH THE ORIGINAL ----------------
+     * Original: sort adj[u] by in_out, then walk greedily and record each
+     * edge the moment it is taken (pre-order).
+     *
+     * That fails because the sort is only a heuristic. Example:
+     *      s->x, x->p, p->t, x->q, q->x      (s = start, t = end)
+     * At x, both p and q have in_out == 0, so the sort cannot tell them
+     * apart. If we take x->p first, the walk goes s->x->p->t and gets
+     * STUCK at t (no outgoing edges), while x->q and q->x are unused.
+     * Since the edges were already recorded in the order taken, the
+     * answer is incomplete/invalid and we cannot undo it.
+     * The correct answer is s->x->q->x->p->t: the x->q->x loop must be
+     * spliced in BEFORE leaving x for p.
+     *
+     * ---------------- HOW HIERHOLZER FIXES IT -------------------------
+     * Don't record an edge when you take it. Record a node only when it
+     * is FINISHED (no unused outgoing edges left), i.e. in post-order.
+     *  - A dead end (like t) is finished first, so it lands at the TAIL
+     *    of the final path, which is exactly where it belongs.
+     *  - When the walk backtracks to x, it still has unused edges
+     *    (x->q), so it keeps walking and finds the sub-cycle x->q->x.
+     *    That cycle finishes before x does, so it is automatically
+     *    spliced into the right place.
+     *  - The finished order is the path in REVERSE, so we reverse it.
+     * No sorting or tie-breaking is needed, and it is always correct.
+     *
+     * Trace on the example above (stack | path = finished nodes):
+     *   stk: s x q x p t   -> t done: path = [t]
+     *   stk: s x q x p     -> p done: path = [t p]
+     *   stk: s x q x       -> x has no edges left: path = [t p x]
+     *   stk: s x q         -> q done: path = [t p x q]
+     *   stk: s x           -> x done: path = [t p x q x]
+     *   stk: s             -> s done: path = [t p x q x s]
+     *   reversed: s x q x p t  (correct)
+     */
+
+    // Iterative version (instead of recursive DFS): up to 1e5 edges
+    // means recursion depth up to 1e5, which risks stack overflow.
+    vector<int> stk = { start };
+    vector<int> path; // nodes in finishing (post-order) order
+
+    while (!stk.empty()) {
+      int u = stk.back();
+      if (!adj[u].empty()) {
+        int v = adj[u].back();   // pop edge => no visited table needed
+        adj[u].pop_back();
+        stk.push_back(v);        // keep walking
+      } else {
+        path.push_back(u);       // u is finished: record it
+        stk.pop_back();          // backtrack
+      }
+    }
+
+    reverse(path.begin(), path.end());
 
     vector<vector<int>> res;
-
-    function<void(int)> dfs = [&] (int i) -> void {
-      while (!adj[i].empty()) {
-        int nb = adj[i].back();
-        adj[i].pop();
-        dfs(nb);
-        res.pb({ i, nb }); // postorder
-      }
-    };
-
-    dfs(start);
-    reverse(all(res));
-
+    for (int i = 0; i + 1 < (int)path.size(); i++) {
+      res.push_back({ path[i], path[i + 1] });
+    }
     return res;
   }
 };
