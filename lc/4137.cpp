@@ -586,3 +586,50 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int sortArray(vector<int>& a, vector<int>& pre, vector<int>& cost) {
+    int n = sz(a);
+
+    function<int(vector<int>&)> encode = [&] (vector<int>& a) -> int {
+      int s = 0;
+      fo(i, 0, n) s |= a[i] << (3 * i);
+      return s;
+    };
+    function<void(int, vector<int>&)> decode = [&] (int s, vector<int>& t) -> void {
+      fo(i, 0, n) t[i] = (s >> (3 * i)) & 7;
+    };
+
+    vector<int> sorted(n);
+    iota(all(sorted), 0);
+    int start = encode(a), goal = encode(sorted);
+
+    UMap<int, int> dist;
+    PQG<pii> pq; // (total cost, state)
+
+    dist[start] = 0;
+    pq.push({ 0, start });
+
+    vector<int> t(n);
+    while (!pq.empty()) {
+      auto [d, s] = pq.top(); pq.pop();
+      if (dist[s] < d) continue;
+      if (s == goal) return d;
+
+      fo(j, 0, sz(pre)) {
+        decode(s, t);
+        reverse(t.begin(), t.begin() + pre[j]);
+
+        int ns = encode(t), nd = d + cost[j];
+        if (!dist.contains(ns) || nd < dist[ns]) {
+          dist[ns] = nd;
+          pq.push({ nd, ns });
+        }
+
+        reverse(t.begin(), t.begin() + pre[j]);
+      }
+    }
+
+    return -1;
+  }
+};
