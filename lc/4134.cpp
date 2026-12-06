@@ -591,13 +591,11 @@ class Solution {
   vector<int> simulateArray(vector<int>& a, int k) {
     int n = sz(a);
 
-    while (k--) {
-      vector<int> updated = { a[0] - (a[0] <= a[1]) };
-      fo(i, 1, n - 1) {
-        updated.pb(a[i] + (a[i] > a[i - 1]) - (a[i] <= a[i + 1]));
-      }
-      updated.pb(a[n - 1] + (a[n - 2] < a[n - 1]));
-      a = move(updated);
+    for (int i = 0, j; i < n; i = j + 1) {
+      j = i;
+      while (j + 1 < n && a[j] <= a[j + 1]) j++;
+      a[i] -= k;
+      a[j] += k;
     }
 
     return a;
