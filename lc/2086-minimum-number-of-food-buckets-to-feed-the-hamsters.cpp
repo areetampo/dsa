@@ -588,7 +588,23 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
-  int minimumBuckets(string hamsters) {
+  int minimumBuckets(string s) {
+    int n = sz(s);
+    int prev = -1; // previously placed donut
+    int res = 0;
 
+    fo(i, 0, n) {
+      if (s[i] == '.') continue;
+      // cannot place donut
+      if ((i == 0 || s[i - 1] == 'H') && (i == n - 1 || s[i + 1] == 'H')) return -1;
+      // already placed left
+      if (i > 0 && prev == i - 1) continue;
+      // place right if can otherwise left
+      if (i < n - 1 && s[i + 1] == '.') prev = i + 1;
+      else if (i > 0 && s[i - 1] == '.') prev = i - 1;
+      res++;
+    }
+
+    return res;
   }
 };
