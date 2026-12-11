@@ -547,5 +547,7 @@ void precomp() {
 }
 
 void solve() {
+  int n; string s; cin >> n >> s;
 
+  
 }

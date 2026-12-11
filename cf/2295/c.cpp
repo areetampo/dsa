@@ -547,5 +547,19 @@ void precomp() {
 }
 
 void solve() {
+  i64 n, x; cin >> n >> x; vi a = iv(n);
 
+  string res = "-";
+
+  fo(i, 1, n) {
+    if (a[i] >= a[i - 1]) res += '-';
+    else if (a[i] + x >= a[i - 1]) res += '+', a[i] += x;
+    else if (a[i] * x >= a[i - 1]) res += '*', a[i] *= x;
+    else {
+      cout << -1 << endl;
+      return;
+    }
+  }
+
+  cout << res << endl;
 }
