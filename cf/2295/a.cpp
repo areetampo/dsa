@@ -547,5 +547,16 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  vi x = { 2,5,8,11,14 };
+  sort(all(a));
+
+  trav(i, a) {
+    if (i == 2 || i == 5 || i == 8 || i == 11 || i == 14) continue;
+    cout << i << endl;
+    return;
+  }
+
+  cout << -1 << endl;
 }
