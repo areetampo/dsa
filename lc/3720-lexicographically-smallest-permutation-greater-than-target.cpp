@@ -16,7 +16,7 @@ public:
                 return true;
             f[c - 97]++;
             r.pop_back();
-        } 
+        }
         // check if just a bigger char avilable
         char big = '.';
         for (int j = c + 1 - 97; j < 26; j++) {
