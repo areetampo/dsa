@@ -552,13 +552,12 @@ void solve() {
   string res = "-";
 
   fo(i, 1, n) {
-    if (a[i] >= a[i - 1]) res += '-';
-    else if (a[i] + x >= a[i - 1]) res += '+', a[i] += x;
-    else if (a[i] * x >= a[i - 1]) res += '*', a[i] *= x;
-    else {
-      cout << -1 << endl;
-      return;
-    }
+    if (a[i] >= a[i - 1]) { res += '-'; continue; }
+
+    i64 u = a[i] + x, v = a[i] * x;
+    if (a[i - 1] > max(u, v)) { cout << -1 << endl; return; }
+    if (a[i - 1] <= min(u, v)) a[i] = min(u, v), res += min(u, v) == u ? '+' : '*';
+    else a[i] = max(u, v), res += max(u, v) == u ? '+' : '*';
   }
 
   cout << res << endl;

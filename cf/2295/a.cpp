@@ -553,7 +553,7 @@ void solve() {
   sort(all(a));
 
   trav(i, a) {
-    if (i == 2 || i == 5 || i == 8 || i == 11 || i == 14) continue;
+    if (find(all(x), i) != x.end()) continue;
     cout << i << endl;
     return;
   }

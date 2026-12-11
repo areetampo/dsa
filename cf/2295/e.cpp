@@ -547,5 +547,19 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vpi a = ip(n);
 
+  i64 MAX_X = 1, MAX_Y = 1;
+  trav(i, a) smax(MAX_X, i.ff), smax(MAX_Y, i.ss);
+
+  vvi dp(MAX_X + 1, vi(MAX_Y + 1, 0));
+  trav(i, a) dp[i.ff][i.ss]++;
+
+  fo(x, 1, MAX_X + 1) {
+    fo(y, 1, MAX_Y + 1) {
+      dp[x][y] += max(dp[x][y - 1], dp[x - 1][y]);
+    }
+  }
+
+  cout << dp[MAX_X][MAX_Y] << endl;
 }
