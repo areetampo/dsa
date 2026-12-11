@@ -78,11 +78,11 @@ public:
 
         if (equal(f, f + 26, t1_f)) {
             // first half of r == t1 means: r = t1 + (any odd) + rev_t1
-            string rev_t1 = rev(t1); 
+            string rev_t1 = rev(t1);
 
             // rev_t1 > t2 and no odd or odd == t_mid
             // rev_t1 >= t2 but odd must exist and odd > t_mid
-            if (rev_t1 > t2 && (odd == '.' || odd == t_mid) 
+            if (rev_t1 > t2 && (odd == '.' || odd == t_mid)
                 || odd != '.' && odd > t_mid)
                 return t1 + (odd == '.' ? "" : string(1, odd)) + rev_t1;
         }
