@@ -547,5 +547,17 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  vi id(n); iota(all(id), 0);
+  sort(allr(id), [&] (CA x, CA y) {
+    return a[x] < a[y];
+  });
+
+  i64 res = id[0];
+  fo(i, 1, n) {
+    res += abs(id[i] - id[i - 1]);
+  }
+
+  cout << res << endl;
 }

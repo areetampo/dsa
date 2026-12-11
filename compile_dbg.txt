@@ -1,1 +1,16 @@
-Error: 'C:\Iris\dsa\dbg\1.txt' is not a .cpp file.
+In file included from C:/msys64/ucrt64/include/c++/16.2.0/unordered_map:43,
+                 from C:/msys64/ucrt64/include/c++/16.2.0/functional:80,
+                 from C:/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/stdc++.h:53,
+                 from C:\Iris\dsa\cf\2295\a.cpp:6:
+C:/msys64/ucrt64/include/c++/16.2.0/bits/unordered_map.h:1140:7: error: 'mapped_type' does not name a type [-Wtemplate-body]
+ 1140 |       mapped_type&
+      |       ^~~~~~~~~~~
+C:/msys64/ucrt64/include/c++/16.2.0/bits/unordered_map.h:1144:7: error: 'mapped_type' does not name a type [-Wtemplate-body]
+ 1144 |       mapped_type&
+      |       ^~~~~~~~~~~
+C:/msys64/ucrt64/include/c++/16.2.0/bits/unordered_map.h:1166:7: error: 'mapped_type' does not name a type [-Wtemplate-body]
+ 1166 |       mapped_type&
+      |       ^~~~~~~~~~~
+C:/msys64/ucrt64/include/c++/16.2.0/bits/unordered_map.h:1177:13: error: 'mapped_type' does not name a type [-Wtemplate-body]
+ 1177 |       const mapped_type&
+      |             ^~~~~~~~~~~
