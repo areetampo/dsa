@@ -549,5 +549,18 @@ void precomp() {
 void solve() {
   int n; string s; cin >> n >> s;
 
-  
+  i64 res = 0;
+  for (int i = 0; i < n; ) {
+    string d = s[i] == 'L' || s[i] == 'R' ? "LR" : "UD";
+    int j = i + 1;
+
+    while (j < n && d.find(s[j]) != string::npos) {
+      if (s[j - 1] != s[j]) res += j - i;
+      j++;
+    }
+
+    i = j;
+  }
+
+  cout << res << endl;
 }
