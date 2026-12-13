@@ -27,8 +27,8 @@ using vi = vector<i64>; using vvi = vector<vi>;
 using vb = vector<bool>; using vvb = vector<vb>;
 using vc = vector<char>; using vvc = vector<vc>;
 using vs = vector<string>; using vvs = vector<vs>;
-using pii = pair<i64, i64>; using vpi = vector<pii>;
-using tii = tuple<i64, i64, i64>;
+using pii = pair<i64, i64>; using vpi = vector<pii>; using vvpi = vector<vpi>;
+using tii = tuple<i64, i64, i64>; using vti = vector<tii>;
 
 struct chash {
   static u64 sm(u64 x) {
