@@ -589,6 +589,43 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   vector<int> balancedSplits(string s, vector<string>& queries) {
+    int n = size(s);
 
+    vvi L(n, vi(27, 0)), R(n, vi(27, 0));
+
+    vb seen(26, 0);
+    fo(i, 0, n) {
+      seen[s[i] - 'a'] = 1;
+      fo(k, 0, 26) L[i][k + 1] = L[i][k] + seen[k];
+    }
+
+    fill(all(seen), 0);
+    fr(i, n - 1, 0) {
+      seen[s[i] - 'a'] = 1;
+      fo(k, 0, 26) R[i][k + 1] = R[i][k] + seen[k];
+    }
+
+    vector<int> res;
+
+    trav(q, queries) {
+      int x = q[0] - 'a', y = q[1] - 'a';
+
+      function<int(int)> check = [&] (int i) -> int {
+        int left = L[i][y + 1] - L[i][x];
+        int right = R[i + 1][y + 1] - R[i + 1][x];
+        return left - right;
+      };
+
+      int lo = 0, hi = n - 2, idx = -1;
+      while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (check(mid) >= 0) idx = mid, hi = mid - 1;
+        else lo = mid + 1;
+      }
+
+      res.pb(idx != -1 && check(idx) == 0 ? idx : -1);
+    }
+
+    return res;
   }
 };
