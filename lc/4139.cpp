@@ -586,3 +586,9 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int longestGoodSubsequence(vector<int>& a) {
+    return (sz(a) + 1) / 2;
+  }
+};

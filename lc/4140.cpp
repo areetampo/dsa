@@ -586,3 +586,26 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  long long countPairs(vector<int>& a, int d) {
+    int n = sz(a);
+
+    vi ds;
+    fo(i, 0, n) {
+      int s = 0, t = a[i];
+      while (t) s += t % 10, t /= 10;
+      ds.pb(s);
+    }
+
+    UMap<int, int> cnt;
+    i64 res = 0;
+
+    fo(j, d, n) {
+      cnt[ds[j - d]]++;
+      res += cnt[ds[j]];
+    }
+
+    return res;
+  }
+};

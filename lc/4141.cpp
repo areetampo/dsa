@@ -586,3 +586,33 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int longestGoodSubsequence(vector<int>& a) {
+    int n = sz(a), MAX = *max_element(all(a));
+
+    vb prime(MAX + 1, 1);
+    prime[0] = prime[1] = 0;
+    for (i64 i = 2; i * i <= MAX; i++) {
+      if (prime[i]) {
+        fo(j, i * i, MAX + 1, i) {
+          prime[j] = 0;
+        }
+      }
+    }
+
+    vi dp(n, 1);
+    i64 res = 1;
+
+    fo(j, 0, n) {
+      fo(i, 0, j) {
+        if (prime[abs(a[i] - a[j])]) {
+          smax(dp[j], dp[i] + 1);
+        }
+      }
+      smax(res, dp[j]);
+    }
+
+    return res;
+  }
+};

@@ -586,3 +586,9 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  vector<int> balancedSplits(string s, vector<string>& queries) {
+
+  }
+};
