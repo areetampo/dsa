@@ -586,19 +586,47 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+/*
+ * LOGIC
+ * -----
+ * For a query "cd", only letters in [c, d] count. Define for a split index i:
+ *     left(i)  = distinct in-range letters in s[0..i]
+ *     right(i) = distinct in-range letters in s[i+1..n-1]
+ *     f(i)     = left(i) - right(i)
+ *
+ * As i grows, the prefix gains letters (left never decreases) and the suffix
+ * loses letters (right never increases), so f(i) is NON-DECREASING.
+ *
+ * That means the smallest balanced split (f(i) == 0) is the FIRST index with
+ * f(i) >= 0, and it is valid only if f at that index is exactly 0. If f jumps
+ * from negative to positive, it skipped 0 and the answer is -1.
+ * So one binary search (lower bound) per query is enough.
+ *
+ * PRECOMPUTATION (to evaluate f(i) in O(1))
+ * L[i][k] = number of distinct letters among 'a'..('a'+k-1) that occur in s[0..i]
+ * R[i][k] = same, but for the suffix s[i..n-1]
+ * Distinct letters in the range [x, y] = table[.][y+1] - table[.][x].
+ *
+ * Complexity: O(26n) build + O(log n) per query. Space: O(27n).
+ */
 class Solution {
   public:
   vector<int> balancedSplits(string s, vector<string>& queries) {
     int n = size(s);
 
+    // L[i][k]: distinct letters < k present in prefix s[0..i]
+    // R[i][k]: distinct letters < k present in suffix s[i..n-1]
     vvi L(n, vi(27, 0)), R(n, vi(27, 0));
 
+    // Build prefix tables: sweep left to right, marking letters as seen
     vb seen(26, 0);
     fo(i, 0, n) {
       seen[s[i] - 'a'] = 1;
+      // prefix sum over letters of the "seen" flags
       fo(k, 0, 26) L[i][k + 1] = L[i][k] + seen[k];
     }
 
+    // Build suffix tables: sweep right to left with a fresh "seen" array
     fill(all(seen), 0);
     fr(i, n - 1, 0) {
       seen[s[i] - 'a'] = 1;
@@ -608,22 +636,28 @@ class Solution {
     vector<int> res;
 
     trav(q, queries) {
+      // letter range of this query, as 0..25
       int x = q[0] - 'a', y = q[1] - 'a';
 
+      // f(i) = (distinct in-range in s[0..i]) - (distinct in-range in s[i+1..n-1])
       function<int(int)> check = [&] (int i) -> int {
         int left = L[i][y + 1] - L[i][x];
         int right = R[i + 1][y + 1] - R[i + 1][x];
         return left - right;
       };
 
-      int lo = 0, hi = n - 2, idx = -1;
+      // Lower bound: first i in [0, n-2] with check(i) >= 0.
+      // If none exists, lo ends at n-1.
+      int lo = 0, hi = n - 2;
       while (lo <= hi) {
         int mid = lo + (hi - lo) / 2;
-        if (check(mid) >= 0) idx = mid, hi = mid - 1;
-        else lo = mid + 1;
+        if (check(mid) >= 0) hi = mid - 1;   // mid might be the answer, look left
+        else lo = mid + 1;                   // left side still smaller, look right
       }
 
-      res.pb(idx != -1 && check(idx) == 0 ? idx : -1);
+      // Valid only if lo is a real split index AND f(lo) is exactly 0.
+      // (&& short-circuits, so check(n-1) is never evaluated.)
+      res.pb(lo <= n - 2 && check(lo) == 0 ? lo : -1);
     }
 
     return res;

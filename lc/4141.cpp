@@ -602,7 +602,6 @@ class Solution {
     }
 
     vi dp(n, 1);
-    i64 res = 1;
 
     fo(j, 0, n) {
       fo(i, 0, j) {
@@ -610,9 +609,8 @@ class Solution {
           smax(dp[j], dp[i] + 1);
         }
       }
-      smax(res, dp[j]);
     }
 
-    return res;
+    return *max_element(all(dp));
   }
 };
