@@ -589,6 +589,21 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int minimumMoves(vector<vector<int>>& g) {
+    /*
+    * Time Complexity: O(V * N) in the worst case, where N = 9 cells and
+    * V <= C(2N - 1, N - 1) = C(17, 8) = 24,310 reachable states.
+    * - Each popped state is decoded once in O(N).
+    * - For each of the N cells (up to 4 neighbors), generating the next
+    *   packed state via bit shifts/add/sub takes O(1) instead of O(N), and
+    *   hash set lookup/insert is O(1) average.
+    * - Total operations: at most ~24,310 * 4 * 9 ≈ 8.75e5 simple steps
+    *   (fewer in practice because BFS exits early upon reaching `goal`).
+    *
+    * Space Complexity: O(V) for the `vis` set and BFS queue
+    * (at most ~24,310 `i64` states, ~200 KB), plus O(N) for the temporary
+    * decoded grid per popped state.
+    */
+
     auto encode = [&] (vector<vector<int>>& x) {
       i64 r = 0;
       fo(i, 0, 3) fo(j, 0, 3) r |= (i64)x[i][j] << ((i * 3 + j) * 4);
@@ -627,7 +642,9 @@ class Solution {
               int ni = i + dir[k], nj = j + dir[k + 1];
               if (min(ni, nj) < 0 || ni == 3 || nj == 3 || t[ni][nj] >= 2) continue;
               t[i][j]--, t[ni][nj]++;
-              i64 nv = encode(t);
+              int src_shift = (i * 3 + j) * 4;
+              int dst_shift = (ni * 3 + nj) * 4;
+              i64 nv = v - (1LL << src_shift) + (1LL << dst_shift);
               t[i][j]++, t[ni][nj]--;
               if (!vis.contains(nv)) {
                 vis.insert(nv);

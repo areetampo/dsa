@@ -607,8 +607,8 @@ class Solution {
       // take
       int lb = lower_bound(
         offers.begin() + i + 1, offers.end(),
-        end,
-        [] (CA ride, CA x) { return ride[0] <= x; }
+        end + 1,
+        [] (CA ride, CA target) { return ride[0] < target; }
       ) - offers.begin();
 
       smax(dp[i], dp[lb] + gold);
