@@ -547,5 +547,13 @@ void precomp() {
 }
 
 void solve() {
+  int n; string s; cin >> n >> s;
 
+  int res = 0;
+
+  fo(i, 0, n) {
+    if (s[i] == s[i + 1] && (i == 0 || s[i - 1] != s[i])) res++;
+  }
+
+  cout << res << endl;
 }

@@ -547,5 +547,13 @@ void precomp() {
 }
 
 void solve() {
+  int n, k; cin >> n >> k;
 
+  if (k > n + 1) { YN(0); return; }
+
+  YN(1);
+  cout << n + 1 << endl;
+  cout << "1 ";
+  fo(i, 0, n) cout << (3ll << i) << " ";
+  cout << endl;
 }

@@ -547,5 +547,21 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  set<int> s;
+  UMap<int, int> seen;
+  int res = 0;
+
+  for (int i = 0, j = 0; j < n; j++) {
+    if (seen.contains(a[j])) {
+      int I = seen[a[j]];
+      while (i <= I) s.erase(a[i++]);
+      if (i + 1 < j && j - i - 1 == sz(s)) res++;
+    }
+    seen[a[j]] = j;
+    s.insert(a[j]);
+  }
+
+  cout << res << endl;
 }
