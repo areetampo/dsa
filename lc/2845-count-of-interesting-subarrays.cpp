@@ -590,5 +590,7 @@ class Solution {
   public:
   long long countInterestingSubarrays(vector<int>& a, int modulo, int k) {
     int n = sz(a);
+
+
   }
 };
