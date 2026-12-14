@@ -549,18 +549,17 @@ void precomp() {
 void solve() {
   int n; cin >> n; vi a = iv(n);
 
-  set<int> s;
-  UMap<int, int> seen;
-  int res = 0;
+  map<int, int> last;
+  int l = 0;
+  i64 res = 0;
 
-  for (int i = 0, j = 0; j < n; j++) {
-    if (seen.contains(a[j])) {
-      int I = seen[a[j]];
-      while (i <= I) s.erase(a[i++]);
-      if (i + 1 < j && j - i - 1 == sz(s)) res++;
+  fo(j, 0, n) {
+    if (l > 0 && a[l - 1] == a[j]) res++;
+    if (last.contains(a[j]) && last[a[j]] >= l) {
+      res++;
+      l = last[a[j]] + 1;
     }
-    seen[a[j]] = j;
-    s.insert(a[j]);
+    last[a[j]] = j;
   }
 
   cout << res << endl;
