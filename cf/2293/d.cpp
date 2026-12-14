@@ -542,10 +542,30 @@ int main() {
 /* Solution                                             */
 /********************************************************/
 
-void precomp() {
+vi fact(3e5 + 1);
 
+void precomp() {
+  fact[0] = 1;
+  fo(i, 1, 3e5 + 1) fact[i] = fact[i - 1] * i % MOD2;
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  sort(all(a));
+
+  i64 same = 0;
+  for (int i = 0, j; i < n; i = j) {
+    j = i + 1;
+    while (j < n && a[i] == a[j]) j++;
+    same = (same + 1ll * (j - i) * (j - i - 1)) % MOD2;
+  }
+
+  i64 res = fact[n];
+  if (n > 1) {
+    i64 diff = (fact[n] - same * fact[n - 2] % MOD2 + MOD2) % MOD2;
+    res = (res + diff * (n - 1)) % MOD2;
+  }
+
+  cout << res << endl;
 }
