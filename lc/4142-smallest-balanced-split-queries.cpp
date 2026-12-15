@@ -661,5 +661,10 @@ class Solution {
     }
 
     return res;
+
+    // above is approach 1: precomp O(n) + queries * log n
+    // approach 2: faster O(queries)
+    // precomp valid split for each char pair xy where x <= y in O(26+25+..+1)
+    // answer each query in O(1) so total O(351) + O(queries)
   }
 };
