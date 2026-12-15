@@ -549,5 +549,24 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n;
 
+  // 0..n-1 XOR = MEX = m, where m < n
+  // for m to be the mex its the first removed el meaning 0..m-1 preserved
+  // XOR(n-1) ^ XOR(removed) = m
+  // XOR(n-1) = m ^ XOR(removed)
+  // pick min number of values in range [m+1, n-1] so their xor = XOR(0..n-1)
+  // res = 1 (for m) + picked cnt
+  // note if res = n (all removed), mex = xor = 0
+
+  // xor(0..n-1):
+  // (n-1) % 4 == 0: xor = 1
+  // (n-1) % 4 == 1: xor = n - 1
+  // (n-1) % 4 == 2: xor = n
+  // (n-1) % 4 == 3: xor = 0
+
+  if ((n - 1) % 4 == 2) cout << 0 << endl; // no removals
+  else if ((n - 1) % 4 == 3) cout << 1 << endl; // remove 0
+  // xor = 1 or n-1, in both cases
+  else cout << 2 << endl;
 }
