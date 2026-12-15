@@ -552,20 +552,34 @@ void precomp() {
 void solve() {
   int n; cin >> n; vi a = iv(n);
 
-  sort(all(a));
+  // Group equal values together so we can read off each frequency c.
+  sort(a.begin(), a.end());
 
-  i64 same = 0;
-  for (int i = 0, j; i < n; i = j) {
-    j = i + 1;
-    while (j < n && a[i] == a[j]) j++;
-    same = (same + 1ll * (j - i) * (j - i - 1)) % MOD2;
+  // rx = number of ordered pairs of items with DIFFERENT values,
+  // i.e. the sum over each value of c * (n - c):
+  //   c items of this value can sit in seat 1, and any of the
+  //   other (n - c) items (different value) can sit in seat 2.
+  long long rx = 0;
+  for (int i = 0; i < n;) {
+    int j = i;
+    while (j < n && a[j] == a[i]) j++;   // [i, j) is one value group
+    long long c = j - i;                 // frequency of this value
+    rx = (rx + c * (n - c)) % MOD;       // c*(n-c) <= ~2.25e10, fits in long long
+    i = j;
   }
 
-  i64 res = fact[n];
-  if (n > 1) {
-    i64 diff = (fact[n] - same * fact[n - 2] % MOD2 + MOD2) % MOD2;
-    res = (res + diff * (n - 1)) % MOD2;
+  long long fres;
+  if (n == 1) {
+      // Single element: exactly 1 permutation, weight 1.
+    fres = 1;
+  } else {
+      // Every permutation contributes 1 for the first block start: n!
+      // Each of the n-1 adjacent slots contributes:
+      //   (different-valued ordered pairs) * (n-2)!
+      // since the other n-2 items can be arranged freely.
+    long long perSlot = rx * fact[n - 2] % MOD;
+    fres = (fact[n] + (long long)(n - 1) * perSlot) % MOD;
   }
 
-  cout << res << endl;
+  cout << fres << endl;
 }

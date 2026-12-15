@@ -296,7 +296,7 @@
   /* --- Terminal --- */
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "terminal.integrated.fontFamily": "SF Mono",
-  "terminal.integrated.fontSize": 13,
+  "terminal.integrated.fontSize": 14,
   "terminal.integrated.fontWeight": 900,
   "terminal.integrated.cursorBlinking": false,
   "terminal.integrated.cursorStyle": "underline",
