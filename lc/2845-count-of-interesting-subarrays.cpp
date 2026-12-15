@@ -589,8 +589,21 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   long long countInterestingSubarrays(vector<int>& a, int modulo, int k) {
-    int n = sz(a);
+    // consider a[i] % modulo == k as 1 and others as 0
+    // problem becomes: find subarrs with sum % modulo == k
+    // (cur - prev) % m = k, note cur >= prev since 0/1s only
+    // (cur % m - k + m) % m = prev % m
 
+    UMap<int, int> p = { { 0 % modulo, 1 } }; // prefix sums
+    int cur = 0;
+    i64 res = 0;
 
+    trav(i, a) {
+      cur += i % modulo == k;
+      res += p[(cur % modulo - k + modulo) % modulo];
+      p[cur % modulo]++;
+    }
+
+    return res;
   }
 };
