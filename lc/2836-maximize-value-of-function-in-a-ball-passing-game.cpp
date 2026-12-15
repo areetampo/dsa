@@ -588,7 +588,10 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
-  long long getMaxFunctionValue(vector<int>& receiver, long long k) {
+  long long getMaxFunctionValue(vector<int>& a, long long k) {
+    int n = sz(a);
+    k++; // start + k receivers = k + 1 sequence
 
+    
   }
 };
