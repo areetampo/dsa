@@ -549,5 +549,7 @@ void precomp() {
 }
 
 void solve() {
+  int n, m; cin >> n >> m; vi a = iv(n);
 
+  
 }

@@ -549,5 +549,41 @@ void precomp() {
 }
 
 void solve() {
+  i64 a, b; cin >> a >> b;
+  if (a == b) { cout << -1 << endl; return; }
 
+  // to find smallest c for this condition to be valid, say i have set of prime factors of a and b, i need to pick smallest from a - a intersect b and smallest from b - a intersect b say x, y then c = x * y
+  // note one of them having a factor and other doesnt also works, gcds: factor != 1
+
+  map<int, int> fa, fb;
+
+  auto f = [&] (int x, map<int, int>& fx) {
+    for (i64 i = 2; i * i <= x; i++) {
+      if (x % i == 0) {
+        while (x % i == 0) x /= i, fx[i]++;
+      }
+    }
+    if (x > 1) fx[x]++;
+  };
+  f(a, fa);
+  f(b, fb);
+
+  set<i64> primes;
+  for (auto& [p, e] : fa) primes.insert(p);
+  for (auto& [p, e] : fb) primes.insert(p);
+
+  // when all prime factors same go for first prime where counts differ
+  // res = min(fa[p], fb[p]) + 1
+  // in case of existence in one of fa/fb, one of ea/eb = 0 and calc still valid
+  // as res = power(p, 1) = p only that prime
+  i64 res = INF;
+  for (i64 p : primes) {
+    int ea = fa.count(p) ? fa[p] : 0;
+    int eb = fb.count(p) ? fb[p] : 0;
+    if (ea == eb) continue;
+    i64 c = 1;
+    rep(min(ea, eb) + 1) c *= p;
+    smin(res, c);
+  }
+  cout << res << endl;
 }
