@@ -589,6 +589,34 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int longestSubarray(vector<int>& a) {
+    int n = sz(a);
+    if (n == 1) return 1;
 
+    int res = 1;
+
+    vector<int> pre(n, 1), suf(n, 1);
+    fo(i, 1, n) {
+      if (a[i - 1] <= a[i]) pre[i] += pre[i - 1];
+      smax(res, pre[i]);
+    }
+    fr(i, n - 2, 0) {
+      if (a[i] <= a[i + 1]) suf[i] += suf[i + 1];
+      smax(res, suf[i]);
+    }
+
+    res = min(n, res + 1); // oper used to extend a seq
+
+    // oper used to join 2 seq
+    fo(i, 0, n) {
+      if (i == 0) {
+        smax(res, suf[i + 1] + 1);
+      } else if (i == n - 1) {
+        smax(res, pre[i - 1] + 1);
+      } else if (a[i - 1] <= a[i + 1]) {
+        smax(res, pre[i - 1] + 1 + suf[i + 1]);
+      }
+    }
+
+    return res;
   }
 };
