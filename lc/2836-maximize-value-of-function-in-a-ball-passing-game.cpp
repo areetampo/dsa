@@ -592,13 +592,27 @@ class Solution {
     int n = sz(a);
     k++; // start + k receivers = k + 1 size sequence
 
-    // build graph, n nodes, n edges
-    vvi g(n);
+    // a is graph, each node exactly 1 neighbor
+    // i -- directed edge -> a[i]
     vi indeg(n, 0);
     fo(i, 0, n) {
-      g[i].pb(a[i]);
       indeg[a[i]]++;
     }
-    
+
+    vvi g(n);
+    USet<int> roots, cycle_starts;
+    int longest_path = 1;
+    queue<pair<int, int>> q;
+    fo(i, 0, n) if (indeg[i] == 0) q.push({ i, 1 });
+
+    while (!q.empty()) {
+      auto [u, l] = q.front(); q.pop();
+      smax(longest_path, l);
+      int v = a[u];
+      if (--indeg[v] == 0) q.push({ v, l + 1 }), g[v].pb(u);
+      else roots.insert(u), cycle_starts.insert(v);
+    }
+
+    auto dfs = [&]
   }
 };
