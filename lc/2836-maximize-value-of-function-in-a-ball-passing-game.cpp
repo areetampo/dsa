@@ -590,8 +590,15 @@ class Solution {
   public:
   long long getMaxFunctionValue(vector<int>& a, long long k) {
     int n = sz(a);
-    k++; // start + k receivers = k + 1 sequence
+    k++; // start + k receivers = k + 1 size sequence
 
+    // build graph, n nodes, n edges
+    vvi g(n);
+    vi indeg(n, 0);
+    fo(i, 0, n) {
+      g[i].pb(a[i]);
+      indeg[a[i]]++;
+    }
     
   }
 };

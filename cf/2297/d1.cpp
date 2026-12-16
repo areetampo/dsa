@@ -549,7 +549,26 @@ void precomp() {
 }
 
 void solve() {
-  int n, m; cin >> n >> m; vi a = iv(n);
+  i64 n, m; cin >> n >> m; vi a = iv(n);
 
-  
+  // S = sum(a)
+  // change the question: 1 locked n-1 inc = 1 dec by c[i]
+  // let total inc in arr be K so all el inc by K and dec by c[i]
+  // each a[i] modified to a[i] + K - c[i] % m
+  // final arr sum = S' = S + (nK - sum(c[i])) - m * (how many wrapped to m)
+  // S' - S = nK - K - m(wraps) = K(n-1) - m(wraps)
+  // K,wraps unknown but n-1,m known
+  // property for xa - yb: let g = gcd(a,b)
+  // xa - yb = x(gA) - y(gB)
+  // xa - yb = g(xA - yB) meaning xa - yb is a multiple of g
+  // hence S' - S is a multiple of g = gcd(n-1,m)
+  // S inc by increments of g, S' <= n(m-1)
+  // S + tg <= n(m-1)
+  // t <= (n(m-1) - S) / g
+
+  i64 S = accumulate(all(a), 0ll);
+  i64 g = gcd(n - 1, m);
+  i64 t = (n * (m - 1) - S) / g;
+  i64 S_ = S + t * g;
+  cout << S_ << endl;
 }
