@@ -599,57 +599,85 @@ class Solution {
       indeg[a[i]]++;
     }
 
-    vvi g(n);
-    vpi rc; // (root, cycle_start)
+    vb node_in_cycle(n, 1);
     queue<int> q;
     fo(i, 0, n) if (indeg[i] == 0) q.push(i);
 
     while (!q.empty()) {
       int u = q.front(); q.pop();
+      node_in_cycle[u] = 0;
       int v = a[u];
-      if (--indeg[v] == 0) q.push(v), g[v].pb(u);
-      else rc.pb({ u, v });
+      if (--indeg[v] == 0) q.push(v);
     }
+
+    USet<int> roots;
+    vvi g(n);
+    fo(u, 0, n) {
+      if (node_in_cycle[u]) continue;
+      int v = a[u];
+      if (!node_in_cycle[v]) {
+        g[v].pb(u);
+      } else roots.insert(u);
+    }
+
+    vector<vi*> which_cycle(n, nullptr); // only for nodes in a cycle
+    vvi cycles;
+    fo(i, 0, n) { // counts disjointed from tree cycles too
+      if (!node_in_cycle[i]) continue;
+      cycles.pb({});
+      int j = i;
+      do {
+        cycles.back().pb((cycles.back().empty() ? 0 : cycles.back().back()) + j);
+        node_in_cycle[j] = 0;
+        which_cycle[j] = &cycles.back();
+        j = a[j];
+      } while (i != j);
+    }
+
+    auto cyclic_sum = [&] (vi& c, int start, int req) -> i64 {
+      if (req == 0) return 0;
+      if (req == sz(c)) return c.back();
+      int end = (start + req - 1) % sz(c);
+      if (start <= end) return c[end] - (start ? c[start - 1] : 0);
+      return c.back() - c[start - 1] + c[end];
+    };
 
     i64 res = 0;
 
-    // all nodes exactly 1 next: all cycles disjoint
-    // build cycle prefix sums along with
-    // res calc considering cycle nodes as start then tree nodes as start
-    for (auto& [root, cycle_start] : rc) {
-      int i = cycle_start;
-      vi C = { i };
-      int j = a[i];
-      while (j != i) {
-        C.pb(j + C.back());
-        j = a[j];
-      }
-
-      // consider start as one of cycle nodes
-      i64 S = C.back(), L = sz(C), l = k % L;
+    // consider a cycle node as start
+    trav(c, cycles) {
+      i64 S = c.back(), L = sz(c), l = k % L;
+      i64 s = 0;
       // circular sliding window
-      fo(end, 0, L) {
-        if (end >= l - 1) smax(res, C[end] - (end >= l ? C[end - l] : 0));
-        else {
-          int need = l - (end + 1);
-          smax(res, C[end] + S - C[L - 1 - need]);
-        }
+      fo(start, 0, L) {
+        smax(s, cyclic_sum(c, start, l));
       }
+      smax(res, S * (k / L) + s);
+    }
 
-      // consider start as one the tree nodes
+    trav(root, roots) {
+      // connected cycle:
+      int start = a[root];
+      vi& c = *which_cycle[start];
+
       stack<pii> st; // (node, depth)
       st.push({ root, 1 });
-      vi ps = { 0, root }; // ps[i] = prefix sum at depth i
+      vi ps = { 0 }; // ps[i] = prefix sum at depth i
       while (!st.empty()) {
         auto [node, depth] = st.top(); st.pop();
-        i64 s = ps[depth] - ps[depth - k];
+        // must do this for non recursice but stack based dfs
+        while (sz(ps) + 1 > depth) ps.pop_back();
+        ps.pb(ps.back() + node);
         if (depth >= k) {
-          smax(res, s);
-        } else {
-          int need = k - depth, extra = need % L;
-          smax(res, s + S * (need / L) + (extra ? C[extra - 1] : 0));
+          smax(res, ps[depth] - ps[depth - k]);
+        } else { // cycle stuff
+          int need = k - depth, extra = need % sz(c);
+          smax(res, ps[depth] + c.back() * (need / sz(c)) + cyclic_sum(c, start, extra));
         }
-        
+        // no need of vis as each root builds a acyclic tree structure
+        trav(nb, g[node]) { // reverse graph (orig had only 1 nb for each i --> a[i])
+          st.push({ nb, depth + 1 });
+        }
       }
     }
 
