@@ -592,7 +592,7 @@ class Solution {
     int n = sz(a);
     if (n <= 3) return n;
 
-    int res = 3;
+    int res = 2;
 
     vector<int> pre(n, 2), suf(n, 2); // len 2 seq always arithmetic series
     pre[0] = 1, suf[n - 1] = 1;
@@ -611,21 +611,18 @@ class Solution {
     // oper used to join 2 seq, note arr size atleast 4
     fo(i, 1, n - 1) {
       int m = a[i + 1] - a[i - 1];
-      if (m & 1) continue; // odd
+      if (m & 1) continue;
       m >>= 1;
 
       int l = i > 1 ? a[i - 1] - a[i - 2] : imax;
       int r = i < n - 2 ? a[i + 2] - a[i + 1] : imax;
 
-      if (i == 1) {
-        // 0, modify, 2, 3
-        if (m == r) smax(res, 2 + suf[i + 1]);
-      } else if (i == n - 2) {
-        // n-4, n-3, modify, n-1
-        if (m == r) smax(res, pre[i - 1] + 2);
-      } else {
-        if (m == l && m == r) smax(res, pre[i - 1] + 1 + suf[i + 1]);
-      }
+      // i-1, modify, i+1, i+2
+      if (i < n - 2 && m == r) smax(res, 2 + suf[i + 1]);
+      // i-2, i-1, modify, i+1
+      if (i > 1 && m == l) smax(res, pre[i - 1] + 2);
+      // i-2, i-1, modify, i+1, i+2
+      if (i > 1 && i < n - 2 && m == l && m == r) smax(res, pre[i - 1] + 1 + suf[i + 1]);
     }
 
     return res;
