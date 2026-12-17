@@ -600,19 +600,59 @@ class Solution {
     }
 
     vvi g(n);
-    USet<int> roots, cycle_starts;
-    int longest_path = 1;
-    queue<pair<int, int>> q;
-    fo(i, 0, n) if (indeg[i] == 0) q.push({ i, 1 });
+    vpi rc; // (root, cycle_start)
+    queue<int> q;
+    fo(i, 0, n) if (indeg[i] == 0) q.push(i);
 
     while (!q.empty()) {
-      auto [u, l] = q.front(); q.pop();
-      smax(longest_path, l);
+      int u = q.front(); q.pop();
       int v = a[u];
-      if (--indeg[v] == 0) q.push({ v, l + 1 }), g[v].pb(u);
-      else roots.insert(u), cycle_starts.insert(v);
+      if (--indeg[v] == 0) q.push(v), g[v].pb(u);
+      else rc.pb({ u, v });
     }
 
-    auto dfs = [&]
+    i64 res = 0;
+
+    // all nodes exactly 1 next: all cycles disjoint
+    // build cycle prefix sums along with
+    // res calc considering cycle nodes as start then tree nodes as start
+    for (auto& [root, cycle_start] : rc) {
+      int i = cycle_start;
+      vi C = { i };
+      int j = a[i];
+      while (j != i) {
+        C.pb(j + C.back());
+        j = a[j];
+      }
+
+      // consider start as one of cycle nodes
+      i64 S = C.back(), L = sz(C), l = k % L;
+      // circular sliding window
+      fo(end, 0, L) {
+        if (end >= l - 1) smax(res, C[end] - (end >= l ? C[end - l] : 0));
+        else {
+          int need = l - (end + 1);
+          smax(res, C[end] + S - C[L - 1 - need]);
+        }
+      }
+
+      // consider start as one the tree nodes
+      stack<pii> st; // (node, depth)
+      st.push({ root, 1 });
+      vi ps = { 0, root }; // ps[i] = prefix sum at depth i
+      while (!st.empty()) {
+        auto [node, depth] = st.top(); st.pop();
+        i64 s = ps[depth] - ps[depth - k];
+        if (depth >= k) {
+          smax(res, s);
+        } else {
+          int need = k - depth, extra = need % L;
+          smax(res, s + S * (need / L) + (extra ? C[extra - 1] : 0));
+        }
+        
+      }
+    }
+
+    return res;
   }
 };
