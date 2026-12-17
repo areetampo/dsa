@@ -142,6 +142,53 @@ struct LCA {
     dfs(root, root);
   }
 
+  /*
+    ALTERNATE BUILD (NEW): PARENTS FIRST, THEN LEVEL BY LEVEL
+    dfs() only works when there is a root. It fills a vertex's whole
+    table right after its parent's, because the parent's table is
+    already complete. When there is no root (e.g. a functional graph
+    where every vertex has exactly one outgoing edge and cycles are
+    allowed), there is no such order. Instead:
+
+      1) setParent(v, p) for every vertex (fills up[0] only),
+      2) buildLevels() fills up[1], up[2], ... in increasing order.
+
+    The outer loop must be over levels and the inner loop over
+    vertices. up[i][v] = up[i-1][up[i-1][v]] reads level i-1 of an
+    arbitrary vertex, so that whole level must be finished first.
+
+    Cycles need no special handling: up[i-1][v] is always a valid
+    vertex, so jumps just keep orbiting the cycle.
+
+    LOG normally comes from n. If you will jump more than n steps
+    (e.g. k up to 1e10), pass maxJump to the constructor so LOG is
+    sized from that instead.
+
+    Notes:
+      - This build fills up[] only, not depth[], so use it for
+        kthAncestor/jump-style queries. lca() and dist() need depth[].
+      - To aggregate along jumps (sum, min, ...), add a second table
+        with the same recurrence:
+          agg[i][v] = agg[i-1][v] + agg[i-1][ up[i-1][v] ]
+        and combine it in the same bit-by-bit loop as kthAncestor.
+  */
+
+  // NEW: assign the parent (next vertex) of v directly.
+  // For a rooted tree, pass the root as its own parent.
+  void setParent(i64 v, i64 p) {
+    up[0][v] = p;
+  }
+
+  // NEW: build all levels once every parent is assigned (no DFS).
+  // Level i depends only on level i-1, so levels go in the outer loop.
+  void buildLevels() {
+    fo(i, 1, LOG)
+      fo(v, 0, n)
+      up[i][v] = up[i - 1][up[i - 1][v]];
+  }
+
+  // --------------------------------------------------------------
+
   // Return the ancestor of v exactly k edges above it.
   // Process the set bits of k: a set bit i means we must jump 2^i
   // edges upward. Combining these jumps moves v by exactly k edges.

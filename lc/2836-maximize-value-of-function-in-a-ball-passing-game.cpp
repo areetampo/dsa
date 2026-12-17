@@ -727,8 +727,74 @@ class Solution {
 
     // O(n * log K) BINARY LIFTING APPROACH:
 
+    /*
+    * CORE IDEA
+    * ---------
+    * receiver[] is a functional graph: every node v has exactly one outgoing
+    * edge v -> receiver[v]. The ball touches k+1 nodes (the start plus k
+    * receivers), so let K = k + 1. The answer is the max over all start nodes
+    * of the sum of K consecutive nodes walked from that start.
+    *
+    * Binary lifting tables (j = level, v = node):
+    *   up[j][v]  = node reached after 2^j hops from v
+    *   sum[j][v] = sum of the 2^j nodes visited starting at v
+    *               (v included, the landing node up[j][v] excluded)
+    *
+    * Doubling recurrence: 2^j hops = 2^(j-1) hops, then 2^(j-1) more hops
+    * from wherever we landed (mid):
+    *   up[j][v]  = up[j-1][mid]
+    *   sum[j][v] = sum[j-1][v] + sum[j-1][mid]
+    *
+    * Cycles need no special handling. Every node has exactly one next node,
+    * so up[j-1][v] is always valid, even if we have been looping for
+    * billions of steps. There is also no root, so there is no DFS order:
+    * we assign all parents (level 0) first, then build level by level.
+    *
+    * Query: write K in binary. For each set bit j, add sum[j][cur] and move
+    * cur = up[j][cur]. Each jump starts where the previous one landed, so
+    * we collect exactly K nodes.
+    *
+    * Time O(n log K), space O(n log K).
+    */
+
+    // Enough levels so that 2^(LOG-1) <= K < 2^LOG.
+    // LOG depends on K (up to ~1e10), not on n.
     int LOG = 1;
-    while ((1ll << LOG) <= n) LOG++;
-    
+    while ((1LL << LOG) <= K) LOG++;
+
+    vector<vector<int>> up(LOG, vector<int>(n));  // node ids fit in int
+    vvi sum(LOG, vi(n));                          // sums need long long
+
+    // Level 0: one hop. Standing on v collects just v, then land on a[v].
+    fo(v, 0, n) {
+      up[0][v] = a[v];
+      sum[0][v] = v;
+    }
+
+    // Levels 1..LOG-1: level outer loop, because level j reads level
+    // j-1 of arbitrary nodes (mid), so that level must be complete.
+    fo(j, 1, LOG) {
+      fo(v, 0, n) {
+        int mid = up[j - 1][v];                    // after first 2^(j-1) hops
+        up[j][v] = up[j - 1][mid];                 // after the second half
+        sum[j][v] = sum[j - 1][v] + sum[j - 1][mid];
+      }
+    }
+
+    // For every start node, walk K nodes using the set bits of K.
+    i64 res = 0;
+    fo(v, 0, n) {
+      i64 total = 0;
+      int cur = v;
+      fo(j, 0, LOG) {
+        if ((K >> j) & 1) {
+          total += sum[j][cur];  // took 2^j nodes starting at cur
+          cur = up[j][cur];      // next node not yet counted
+        }
+      }
+      smax(res, total);
+    }
+
+    return res;
   }
 };
