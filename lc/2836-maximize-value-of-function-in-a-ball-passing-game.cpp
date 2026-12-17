@@ -589,98 +589,146 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   long long getMaxFunctionValue(vector<int>& a, long long k) {
+    /*
+    * CORE IDEA
+    * ---------
+    * a[] is a functional graph: every node has exactly one outgoing edge,
+    * so each component = one cycle + trees ("tails") hanging into it.
+    * The ball touches k+1 nodes (start + k as), so set K = k + 1 and find
+    * the max sum over all length-K walks.
+    *
+    * 1) Start ON a cycle (length L, total sum S), at position p:
+    *      score = (K / L) * S  +  sum of next (K % L) cycle nodes from p
+    *    The first term is the same for every start, so we only need the res
+    *    circular window of size K % L. With a doubled prefix array this is O(1).
+    *
+    * 2) Start on a TAIL node v at depth d (d tail nodes on the way to the cycle,
+    *    including v):
+    *      - if K <= d : walk never reaches the cycle -> sum of first K nodes
+    *                    from v toward the cycle (one prefix-sum difference)
+    *      - else      : all d tail nodes + (K - d) nodes on the cycle starting
+    *                    at the entry node  ->  d-sum + cycle_walk(entry, K - d)
+    *    We DFS the tail trees outward from the cycle along reversed edges, so the
+    *    DFS stack is exactly the path from the current node back to the cycle,
+    *    and prefix sums over that stack give the tail sums in O(1).
+    *
+    * Finding cycles: Kahn's peeling (repeatedly delete indegree-0 nodes).
+    * Whatever survives is exactly the set of cycle nodes.
+    *
+    * Time O(n), space O(n). Sums reach ~1e15 -> use long long everywhere.
+    */
+
     int n = sz(a);
-    k++; // start + k receivers = k + 1 size sequence
+    i64 K = k + 1;  // number of nodes the ball touches
 
-    // a is graph, each node exactly 1 neighbor
-    // i -- directed edge -> a[i]
-    vi indeg(n, 0);
-    fo(i, 0, n) {
-      indeg[a[i]]++;
-    }
+    // // ---------- 1. Peel tails with Kahn's algorithm ----------
+    // vi indeg(n, 0);
+    // fo(i, 0, n) indeg[a[i]]++;
 
-    vb node_in_cycle(n, 1);
-    queue<int> q;
-    fo(i, 0, n) if (indeg[i] == 0) q.push(i);
+    // vc on_cycle(n, 1);  // 1 until peeled away
+    // queue<int> q;
+    // fo(i, 0, n)
+    //   if (indeg[i] == 0) q.push(i);
 
-    while (!q.empty()) {
-      int u = q.front(); q.pop();
-      node_in_cycle[u] = 0;
-      int v = a[u];
-      if (--indeg[v] == 0) q.push(v);
-    }
+    // while (!q.empty()) {
+    //   int u = q.front(); q.pop();
+    //   on_cycle[u] = 0;  // peeled => tail node
+    //   int v = a[u];
+    //   if (--indeg[v] == 0) q.push(v);
+    // }
 
-    USet<int> roots;
-    vvi g(n);
-    fo(u, 0, n) {
-      if (node_in_cycle[u]) continue;
-      int v = a[u];
-      if (!node_in_cycle[v]) {
-        g[v].pb(u);
-      } else roots.insert(u);
-    }
+    // // ---------- 2. Build reversed forest over tail nodes ----------
+    // // tail_children[v] = tail nodes that pass the ball directly to tail node v
+    // // tail_roots       = tail nodes whose a is a cycle node
+    // vvi tail_children(n);
+    // vi tail_roots;
+    // fo(u, 0, n) {
+    //   if (on_cycle[u]) continue;
+    //   int v = a[u];
+    //   if (on_cycle[v]) tail_roots.pb(u);
+    //   else tail_children[v].pb(u);
+    // }
 
-    vector<vi*> which_cycle(n, nullptr); // only for nodes in a cycle
-    vvi cycles;
-    fo(i, 0, n) { // counts disjointed from tree cycles too
-      if (!node_in_cycle[i]) continue;
-      cycles.pb({});
-      int j = i;
-      do {
-        cycles.back().pb((cycles.back().empty() ? 0 : cycles.back().back()) + j);
-        node_in_cycle[j] = 0;
-        which_cycle[j] = &cycles.back();
-        j = a[j];
-      } while (i != j);
-    }
+    // // ---------- 3. Extract every cycle once ----------
+    // struct Cycle {
+    //   i64 len, sum;
+    //   vi pre;  // doubled prefix sums, size 2*len + 1
+    // };
+    // vector<Cycle> cycles;
+    // vi cycle_id(n, -1), pos_in_cycle(n, -1);
 
-    auto cyclic_sum = [&] (vi& c, int start, int req) -> i64 {
-      if (req == 0) return 0;
-      if (req == sz(c)) return c.back();
-      int end = (start + req - 1) % sz(c);
-      if (start <= end) return c[end] - (start ? c[start - 1] : 0);
-      return c.back() - c[start - 1] + c[end];
-    };
+    // fo(i, 0, n) {
+    //   if (!on_cycle[i]) continue;  // tail node or already extracted
+    //   int id = sz(cycles);
 
-    i64 res = 0;
+    //   vi nodes;  // cycle nodes in walk order
+    //   int x = i;
+    //   do {
+    //     on_cycle[x] = 0;  // reuse as "visited"
+    //     cycle_id[x] = id;
+    //     pos_in_cycle[x] = sz(nodes);
+    //     nodes.pb(x);
+    //     x = a[x];
+    //   } while (x != i);
 
-    // consider a cycle node as start
-    trav(c, cycles) {
-      i64 S = c.back(), L = sz(c), l = k % L;
-      i64 s = 0;
-      // circular sliding window
-      fo(start, 0, L) {
-        smax(s, cyclic_sum(c, start, l));
-      }
-      smax(res, S * (k / L) + s);
-    }
+    //   int L = sz(nodes);
+    //   vi pre(2 * L + 1, 0);
+    //   fo(j, 0, L * 2) pre[j + 1] = pre[j] + nodes[j % L];
 
-    trav(root, roots) {
-      // connected cycle:
-      int start = a[root];
-      vi& c = *which_cycle[start];
+    //   cycles.pb({ L, pre[L], move(pre) });
+    // }
 
-      stack<pii> st; // (node, depth)
-      st.push({ root, 1 });
-      vi ps = { 0 }; // ps[i] = prefix sum at depth i
-      while (!st.empty()) {
-        auto [node, depth] = st.top(); st.pop();
-        // must do this for non recursice but stack based dfs
-        while (sz(ps) + 1 > depth) ps.pop_back();
-        ps.pb(ps.back() + node);
-        if (depth >= k) {
-          smax(res, ps[depth] - ps[depth - k]);
-        } else { // cycle stuff
-          int need = k - depth, extra = need % sz(c);
-          smax(res, ps[depth] + c.back() * (need / sz(c)) + cyclic_sum(c, start, extra));
-        }
-        // no need of vis as each root builds a acyclic tree structure
-        trav(nb, g[node]) { // reverse graph (orig had only 1 nb for each i --> a[i])
-          st.push({ nb, depth + 1 });
-        }
-      }
-    }
+    // // Sum of m nodes walking along cycle c, starting at position p.
+    // // m may be huge: full laps contribute sum each, the remainder via prefix.
+    // auto cycle_walk = [&] (const Cycle& c, int p, i64 m) -> i64 {
+    //   return (m / c.len) * c.sum + c.pre[p + m % c.len] - c.pre[p];
+    // };
 
-    return res;
+    // i64 res = 0;
+
+    // // ---------- 4. Start on a cycle node ----------
+    // trav(c, cycles)
+    //   fo(p, 0, c.len)
+    //   smax(res, cycle_walk(c, p, K));
+
+    // // ---------- 5. Start on a tail node ----------
+    // trav(root, tail_roots) {
+    //   int entry = a[root];  // cycle node the tail attaches to
+    //   const Cycle& c = cycles[cycle_id[entry]];
+    //   int entry_pos = pos_in_cycle[entry];
+
+    //   // DFS outward from root; stack holds (node, depth), root has depth 1
+    //   vector<pii> stk = { { root, 1 } };
+    //   // path_sum[i] = sum of the first i nodes of the path root -> current node
+    //   vi path_sum = { 0 };
+
+    //   while (!stk.empty()) {
+    //     auto [node, depth] = stk.back(); stk.pop_back();
+
+    //     // Keep only ancestors (indices 0..depth-1), then append this node
+    //     path_sum.resize(depth);
+    //     path_sum.pb(path_sum.back() + node);
+
+    //     if (depth >= K) {
+    //       // Never reaches the cycle: first K nodes from `node` toward root
+    //       smax(res, path_sum[depth] - path_sum[depth - K]);
+    //     } else {
+    //       // All `depth` tail nodes, then K - depth nodes on the cycle from entry
+    //       smax(res, path_sum[depth] + cycle_walk(c, entry_pos, K - depth));
+    //     }
+
+    //     trav(child, tail_children[node]) stk.pb({ child, depth + 1 });
+    //   }
+    // }
+
+    // return res;
+
+    // ---------------------------------------
+
+    // O(n * log K) BINARY LIFTING APPROACH:
+
+    int LOG = 1;
+    while ((1ll << LOG) <= n) LOG++;
+    
   }
 };
