@@ -605,12 +605,8 @@ class Solution {
       smax(res, suf[i]);
     }
 
-    // 1st and last easily modifiable (considered with res + 1)
-    // WRONG, worked for 3738 but here common diff must be same
-    // res = min(n, res + 1);
-    // so we cant just extend ANY seq
-    // BUT modifying first and last el can extend
-    smax(res, 1 + max(suf[1], pre[n - 2]));
+    // extend any seq by 1 by modifying el to left/right of it
+    res = min(n, res + 1);
 
     // oper used to join 2 seq, note arr size atleast 4
     fo(i, 1, n - 1) {
@@ -618,12 +614,18 @@ class Solution {
       if (m & 1) continue; // odd
       m >>= 1;
 
-      // seq len ending at i-1
-      int l = i > 1 && a[i - 1] - a[i - 2] == m ? pre[i - 1] : 1;
-      // seq len starting from i+1
-      int r = i < n - 2 && a[i + 2] - a[i + 1] == m ? suf[i + 1] : 1;
+      int l = i > 1 ? a[i - 1] - a[i - 2] : imax;
+      int r = i < n - 2 ? a[i + 2] - a[i + 1] : imax;
 
-      smax(res, l + 1 + r);
+      if (i == 1) {
+        // 0, modify, 2, 3
+        if (m == r) smax(res, 2 + suf[i + 1]);
+      } else if (i == n - 2) {
+        // n-4, n-3, modify, n-1
+        if (m == r) smax(res, pre[i - 1] + 2);
+      } else {
+        if (m == l && m == r) smax(res, pre[i - 1] + 1 + suf[i + 1]);
+      }
     }
 
     return res;
