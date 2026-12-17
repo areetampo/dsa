@@ -549,7 +549,7 @@ class Solution {
     int pos = 0;
     for (int b = log; b > 0; b >>= 1) {
       int np = pos + b;
-      if (np < limit && FT[np] < x) {   // was np <= limit
+      if (np < limit && FT[np] < x) {
         pos = np;
         x -= FT[np];
       }
