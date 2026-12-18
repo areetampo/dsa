@@ -646,27 +646,78 @@ class Solution {
     dp[0] = 0;
 
     i64 res = INF;
+
     fo(x, 1, n + 1) {
       fill(all(ndp), INF);
-      // to calc cost for cur j, we use x <= i < j
-      // dp[i-1] + (pa[j] + x * k) * (pc[j] - pc[i-1])
-      // dp[i-1] + (pa[j] + x * k) * pc[j] - (pa[j] + x * k) * pc[i-1]
-      // d - (constant term) - f * p
-      // since a[i],c[i],k >= 1
-      // all pairs d,p are inc as we move from i = x..
-      // keep them in deque and for each j: f = pa[j] + x * k (which is inc too)
-      // deque inc front to back helps with min value 'd - f * p' of a pair(d,p) at j
-      deque<pii> dq;
-      dq.push_back({ dp[x - 1], pc[x - 1] });
+
+      // dp[x][j] = min over i in [x..j]:
+      // dp[x-1][i-1] + (pa[j] + x*k) * (pc[j] - pc[i-1])
+
+      // Rearrange:
+      // f * pc[j] + (d - f*p)
+      // where f = pa[j] + x*k, d = dp[x-1][i-1], p = pc[i-1].
+      //
+      // Each candidate (d,p) represents a line:
+      // y = d - f*p
+      //
+      // Since c[i] >= 1, p increases as i increases.
+      // Therefore, slopes (-p) are strictly decreasing.
+      //
+      // Since a[i] >= 1 and k >= 0, f increases as j increases.
+      // Thus, both insertion and queries are monotonic.
+
+      deque<pii> dq; // (d, p)
+
+      // Remove the middle line B if its intersection with A
+      // is >= its intersection with C.
+      // This means B can never be the minimum.
+      auto bad = [&] (pii A, pii B, pii C) {
+        auto [d1, p1] = A;
+        auto [d2, p2] = B;
+        auto [d3, p3] = C;
+
+        return (i128)(d2 - d1) * (p3 - p2)
+          >= (i128)(d3 - d2) * (p2 - p1);
+      };
+
       fo(j, x, n + 1) {
-        auto [d, p] = dq.back();
-        ndp[j] = d + (pa[j] + x * k) * (pc[j] - p);
-        int nd = dp[j], np = pc[j];
+        // Insert candidate i = j:
+        // Previous partition covers first j-1 elements.
+        pii cur = { dp[j - 1], pc[j - 1] };
+
+        if (cur.first != INF) {
+          while (sz(dq) >= 2 && bad(dq[sz(dq) - 2], dq.back(), cur))
+            dq.pop_back();
+
+          dq.push_back(cur);
+        }
+
+        i64 f = pa[j] + x * k;
+
+        // Query: remove the front while the next line is better.
+        // Since f only increases, a discarded line can never
+        // become optimal again.
+        while (sz(dq) >= 2) {
+          auto [d1, p1] = dq[0];
+          auto [d2, p2] = dq[1];
+
+          if (d1 - f * p1 >= d2 - f * p2)
+            dq.pop_front();
+          else
+            break;
+        }
+
+        if (!dq.empty()) {
+          auto [d, p] = dq.front();
+          ndp[j] = f * pc[j] + d - f * p;
+        }
       }
+
       dp.swap(ndp);
       smin(res, dp[n]);
     }
 
     return res;
+
   }
 };
