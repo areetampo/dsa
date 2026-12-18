@@ -642,74 +642,86 @@ class Solution {
 
     // T: n^2, S: n --------------------
 
-    vi dp(n + 1, INF), ndp(n + 1, INF);
+    /*
+    // dp[i] = min cost to split prefix [0..i) into (x - 1) subarrays.
+    // Base case: 0 subarrays covers empty prefix [0..0) with cost 0.
+    vector<i64> dp(n + 1, INF), ndp(n + 1, INF);
     dp[0] = 0;
+
+    // Candidate cost when starting the x-th subarray at split index i,
+    // evaluated at query value f = pa[j] + x * k:
+    //   cost(i, f) = dp[i] - f * pc[i]
+    // (We add f * pc[j] back after picking the best i.)
+    auto val = [&] (int i, i64 f) -> i128 {
+      return (i128)dp[i] - (i128)f * pc[i];
+    };
+
+    // Crossover threshold need(u, v) = (dp[v] - dp[u]) / (pc[v] - pc[u]):
+    //   v beats u iff f >= need(u, v) (assuming pc[v] > pc[u]).
+    //
+    // Why we pop B from the back for triple (A, B, C) with pc[A] <= pc[B] <= pc[C]:
+    //   Let f1 = need(A, B) and f2 = need(B, C).
+    //   If f2 <= f1, then C overtakes B before B ever overtakes A, so B has
+    //   no non-empty winning window and is useless (pop B).
+    //   Cross-multiplying avoids division and float rounding:
+    //     (dp[C] - dp[B]) / (pc[C] - pc[B]) <= (dp[B] - dp[A]) / (pc[B] - pc[A])
+    //     <=> (dp[C] - dp[B]) * (pc[B] - pc[A]) <= (dp[B] - dp[A]) * (pc[C] - pc[B])
+    auto is_useless = [&] (int a, int b, int c) -> bool {
+      i64 dpa = dp[a], dpb = dp[b], dpc = dp[c];
+      i64 pca = pc[a], pcb = pc[b], pcc = pc[c];
+      if (pcb == pca) return true;   // Duplicate prefix cost: keep newer/better candidate.
+      if (pcc == pcb) return false;  // Equal cost at C/B: handle tie below via val().
+      i128 lhs = (i128)(dpc - dpb) * (pcb - pca);
+      i128 rhs = (i128)(dpb - dpa) * (pcc - pcb);
+      return lhs <= rhs;
+    };
 
     i64 res = INF;
 
-    fo(x, 1, n + 1) {
-      fill(all(ndp), INF);
+    // Outer loop: x = exact number of subarrays used so far.
+    for (int x = 1; x <= n; ++x) {
+      fill(ndp.begin(), ndp.end(), INF);
 
-      // dp[x][j] = min over i in [x..j]:
-      // dp[x-1][i-1] + (pa[j] + x*k) * (pc[j] - pc[i-1])
+      // Deque stores split indices i in increasing order of pc[i],
+      // with strictly increasing crossover thresholds need(dq[t], dq[t+1]).
+      deque<int> dq;
 
-      // Rearrange:
-      // f * pc[j] + (d - f*p)
-      // where f = pa[j] + x*k, d = dp[x-1][i-1], p = pc[i-1].
-      //
-      // Each candidate (d,p) represents a line:
-      // y = d - f*p
-      //
-      // Since c[i] >= 1, p increases as i increases.
-      // Therefore, slopes (-p) are strictly decreasing.
-      //
-      // Since a[i] >= 1 and k >= 0, f increases as j increases.
-      // Thus, both insertion and queries are monotonic.
+      // Seed with the only valid previous split for x == 1 (i = 0),
+      // or x - 1 in general.
+      if (dp[x - 1] < INF) {
+        dq.push_back(x - 1);
+      }
 
-      deque<pii> dq; // (d, p)
+      for (int j = x; j <= n; ++j) {
+        // f increases with j (for non-negative nums), so thresholds crossed
+        // earlier stay crossed forever.
+        i64 f = pa[j] + (i64)x * k;
 
-      // Remove the middle line B if its intersection with A
-      // is >= its intersection with C.
-      // This means B can never be the minimum.
-      auto bad = [&] (pii A, pii B, pii C) {
-        auto [d1, p1] = A;
-        auto [d2, p2] = B;
-        auto [d3, p3] = C;
-
-        return (i128)(d2 - d1) * (p3 - p2)
-          >= (i128)(d3 - d2) * (p2 - p1);
-      };
-
-      fo(j, x, n + 1) {
-        // Insert candidate i = j:
-        // Previous partition covers first j-1 elements.
-        pii cur = { dp[j - 1], pc[j - 1] };
-
-        if (cur.first != INF) {
-          while (sz(dq) >= 2 && bad(dq[sz(dq) - 2], dq.back(), cur))
-            dq.pop_back();
-
-          dq.push_back(cur);
+        // 1. FRONT (query cleanup): pop stale split points that have already
+        //    expired for the current f. One j can jump past multiple thresholds.
+        while (dq.size() >= 2 && val(dq[1], f) <= val(dq[0], f)) {
+          dq.pop_front();
         }
 
-        i64 f = pa[j] + x * k;
-
-        // Query: remove the front while the next line is better.
-        // Since f only increases, a discarded line can never
-        // become optimal again.
-        while (sz(dq) >= 2) {
-          auto [d1, p1] = dq[0];
-          auto [d2, p2] = dq[1];
-
-          if (d1 - f * p1 >= d2 - f * p2)
-            dq.pop_front();
-          else
-            break;
-        }
-
+        // Compute best x-subarray cost ending at j using the front winner.
         if (!dq.empty()) {
-          auto [d, p] = dq.front();
-          ndp[j] = f * pc[j] + d - f * p;
+          int best_i = dq.front();
+          ndp[j] = dp[best_i] + f * (pc[j] - pc[best_i]);
+        }
+
+        // 2. BACK (hull maintenance): insert j as a future split candidate
+        //    for (x + 1)-subarray transitions, pruning any previous back B
+        //    whose winning window is swallowed by the new candidate j.
+        if (dp[j] < INF) {
+          while (!dq.empty() && pc[dq.back()] == pc[j] && dp[j] <= dp[dq.back()]) {
+            dq.pop_back();
+          }
+          if (dq.empty() || pc[dq.back()] < pc[j]) {
+            while (dq.size() >= 2 && is_useless(dq[dq.size() - 2], dq.back(), j)) {
+              dq.pop_back();
+            }
+            dq.push_back(j);
+          }
         }
       }
 
@@ -718,6 +730,16 @@ class Solution {
     }
 
     return res;
+    */
+
+    // simpler approach T: n^2, S: n --------------
+
+    // let there be x total subarrs: (s1 = 0)
+    // s1.. s2.. ... sx..
+    // (pa[s2] + k) * (pc[s2] - pc[s1])
+    // (pa[s3] + 2k) * (pc[s3] - pc[s2]) ..
+    // (pa[n] + xk) * (pc[n] - pc[sx])
+    // 
 
   }
 };
