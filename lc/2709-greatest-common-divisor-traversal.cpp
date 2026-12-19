@@ -2,7 +2,7 @@ class Solution {
     int getf(vector<int> &f, int x) {
         return f[x] == x ? x : (f[x] = getf(f, f[x]));
     }
-    
+
     void merge(vector<int> &f, vector<int> &num, int x, int y) {
         x = getf(f, x);
         y = getf(f, y);
@@ -41,7 +41,7 @@ public:
                     }
                     while (x % d == 0) {
                         x /= d;
-                    } 
+                    }
                 }
             }
             if (x > 1) {
@@ -53,7 +53,6 @@ public:
             }
         }
         return num[getf(f, 0)] == n;
-        
+
     }
 };
-     

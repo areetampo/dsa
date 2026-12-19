@@ -577,7 +577,7 @@ MOVING LEFT: add char x = s[p] in front of column p+1 to get column p.
 
   CASE 2: different char + UNSEEN (no occurrence to the right)
           -> new row 1 = 1, every old row shifts down by one
-             (distinct count 2 becomes 3, and so on).
+            (distinct count 2 becomes 3, and so on).
           e.g. p=4 (e): column 5 = (1,3,4) -> column 4 = (1,1,3,4)
 
   CASE 3: different char + SEEN
@@ -586,14 +586,14 @@ MOVING LEFT: add char x = s[p] in front of column p+1 to get column p.
           -> new row 1 = 1
           -> shift the first d-1 old rows down by one (they become rows 2..d)
           -> old row d (ends from q onward) does not shift, so it MERGES with
-             the shifted old row d-1 into new row d
+            the shifted old row d-1 into new row d
           -> rows after d are copied as they are.
           e.g. p=5 (c), next c at q=7, window "c b c" has d=2:
-               column 6 = (1,2,4)
-               new row1 = 1
-               new row2 = old row1 (shifted) + old row2 (stays) = 1 + 2 = 3
-               row3 copied = 4
-               column 5 = (1,3,4)  <- matches the table
+              column 6 = (1,2,4)
+              new row1 = 1
+              new row2 = old row1 (shifted) + old row2 (stays) = 1 + 2 = 3
+              row3 copied = 4
+              column 5 = (1,3,4)  <- matches the table
 
   LEFT side is the mirror image: moving left -> right, add char s[j] at the END of
   every substring s[i..j]. Same 3 cases, with "previous occurrence" instead of "next".
@@ -647,77 +647,74 @@ PART 3: OPTIMISED CODE
 
 class Solution {
   public:
-  // Applies your 3 cases to a count table.
-  // cnt[r] = number of substrings with exactly r distinct chars (r = 1..26)
-  // d = 0  -> CASE 2 (different + unseen)
-  // d = 1  -> CASE 1 (same as neighbour)
-  // d >= 2 -> CASE 3 (different + seen)
-  void applyStep(array<int, 27>& cnt, int d) {
-    if (d == 0) {
-      // CASE 2: every old row shifts down by one, new row 1 = 1
-      fr(r, 26, 2) cnt[r] = cnt[r - 1];
-      cnt[1] = 1;
-    } else if (d == 1) {
-      // CASE 1: row 1 grows by one, rest copied
-      cnt[1]++;
-    } else {
-      // CASE 3: old rows 1..d-1 shift down to 2..d, old row d stays,
-      // so new row d = old row d-1 + old row d.
-      // Rows after d are untouched, new row 1 = 1.
-      int merged = cnt[d - 1] + cnt[d];
-      fr(r, d - 1, 2) cnt[r] = cnt[r - 1];
-      cnt[d] = merged;
-      cnt[1] = 1;
-    }
-  }
-
-  // Replaces the segment tree.
-  // 'order' = letters sorted by nearest occurrence (front = nearest).
-  // Returns d (0 if the letter is unseen), then moves c to the front.
-  int getRankAndMoveFront(vector<int>& order, int c) {
-    int idx = -1;
-    fo(i, 0, sz(order)) { // at most 26 steps
-      if (order[i] == c) { idx = i; break; }
-    }
-    int d = 0;
-    if (idx != -1) {
-      d = idx + 1; // letters before c, plus c itself
-      order.erase(order.begin() + idx); // "unmark old occurrence"
-    }
-    order.insert(order.begin(), c); // "mark new occurrence"
-    return d;
-  }
-
   long long countMagicalPairs(string s) {
-    int n = sz(s);
+    int n = static_cast<int>(s.size());
 
-    // ---------- RIGHT table (built right -> left) ----------
-    // R[p][d] = number of ends k >= p such that s[p..k] has exactly d distinct chars
+    // Updates a distinct-count histogram when extending by one character.
+    // cnt[r] = number of substrings ending/starting at the current boundary
+    //          with exactly r distinct characters (r in 1..26).
+    // d = 0  -> unseen character: all counts shift right by 1, new length-1 = 1
+    // d = 1  -> same as immediate neighbor: only count-1 increases by 1
+    // d >= 2 -> previously seen at rank d: counts [1..d-1] shift right,
+    //           ranks (d-1) and d merge into d, higher ranks stay unchanged
+    auto applyStep = [] (array<int, 27>& cnt, int d) {
+      if (d == 0) {
+        for (int r = 26; r >= 2; --r) {
+          cnt[r] = cnt[r - 1];
+        }
+        cnt[1] = 1;
+      } else if (d == 1) {
+        ++cnt[1];
+      } else {
+        int merged = cnt[d - 1] + cnt[d];
+        for (int r = d - 1; r >= 2; --r) {
+          cnt[r] = cnt[r - 1];
+        }
+        cnt[d] = merged;
+        cnt[1] = 1;
+      }
+    };
+
+    // Maintains an MRU list of distinct characters (size <= 26).
+    // Returns the 1-based rank d of c before moving it to the front, or 0 if unseen.
+    auto getRankAndMoveFront = [] (vector<int>& order, int c) -> int {
+      int d = 0;
+      auto it = find(order.begin(), order.end(), c);
+      if (it != order.end()) {
+        d = static_cast<int>(distance(order.begin(), it)) + 1;
+        order.erase(it);
+      }
+      order.insert(order.begin(), c);
+      return d;
+    };
+
+    // R[p][k] = number of right endpoints e >= p such that s[p..e]
+    // has exactly k distinct characters.
     vector<array<int, 27>> R(n + 1);
     R[n].fill(0);
-    vector<int> orderR; // letters by next occurrence
-    fr(p, n - 1, 0) {
+    vector<int> orderR;
+    for (int p = n - 1; p >= 0; --p) {
       int d = getRankAndMoveFront(orderR, s[p] - 'a');
-      R[p] = R[p + 1]; // start from column p+1
-      applyStep(R[p], d); // apply case 1 / 2 / 3
+      R[p] = R[p + 1];
+      applyStep(R[p], d);
     }
 
-    // ---------- LEFT table (built left -> right) + combine ----------
-    // cur[d] = number of starts i <= j such that s[i..j] has exactly d distinct chars
-    array<int, 27> cur;
-    cur.fill(0);
-    vector<int> orderL; // letters by previous occurrence
-    i64 res = 0;
+    // cur[k] = number of left endpoints i <= j such that s[i..j]
+    // has exactly k distinct characters.
+    array<int, 27> cur{};
+    vector<int> orderL;
+    long long ans = 0;
 
-    fo(j, 0, n - 1) { // cut after j, so j <= n-2
+    // Split between j and j + 1 (both sides non-empty).
+    for (int j = 0; j < n - 1; ++j) {
       int d = getRankAndMoveFront(orderL, s[j] - 'a');
-      applyStep(cur, d); // same 3 cases, mirrored
+      applyStep(cur, d);
 
-      // right piece starts at j+1, so use column R[j+1]
-      fo(k, 1, 27)
-        res += (i64)cur[k] * R[j + 1][k]; // cast first to avoid overflow
+      for (int k = 1; k <= 26; ++k) {
+        ans += 1LL * cur[k] * R[j + 1][k];
+      }
     }
 
-    return res;
+    return ans;
   }
 };
