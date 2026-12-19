@@ -531,8 +531,78 @@ static const int _fast_io = [] () {
 /********************************************************/
 
 class Solution {
-  public:
-  int sumCounts(vector<int>& a) {
+  // For each segment tree node (covering a range of d[]):
+  //   sum[o] = Σ d[i]        (plain sum, helper needed for the sq update)
+  //   sq[o]  = Σ d[i]^2      (what we ultimately care about)
+  //   tag[o] = pending +v that this node's CHILDREN have not received yet
+  vi sum, sq, tag;
 
+  // Add v to every element of node o's range (node covers `len` elements).
+  // Updates the node itself in O(1) and leaves a note for its children.
+  void apply(int o, int len, i64 v) {
+    // (d+v)^2 summed = Σd^2 + 2v·Σd + len·v^2
+    // ORDER MATTERS: sq uses the OLD sum, so update sq before sum.
+    sq[o] = (sq[o] + 2 * v % mod * sum[o] + v * v % mod * len) % mod;
+    sum[o] = (sum[o] + v * len) % mod;
+    // Lazy note: children still owe +v. Tags just add up.
+    tag[o] = (tag[o] + v) % mod;
+  }
+
+  // Pay the debt: give children the pending tag so they become correct.
+  // Must be called before descending into a node that has a pending tag.
+  void push(int o, int l, int r) {
+    if (!tag[o]) return;
+    int m = (l + r) / 2;
+    apply(2 * o, m - l + 1, tag[o]);   // left child covers [l, m]
+    apply(2 * o + 1, r - m, tag[o]);   // right child covers [m+1, r]
+    tag[o] = 0;                            // node is clean now
+  }
+
+  // Range add: d[ql..qr] += 1, over node o covering [l, r].
+  void update(int o, int l, int r, int ql, int qr) {
+    // Fully covered: fix this node in O(1), leave a lazy tag, stop.
+    if (ql <= l && r <= qr) {
+      apply(o, r - l + 1, 1);
+      return;
+    }
+    // Partially covered: must go inside, so push pending tag first,
+    // otherwise children would miss earlier updates.
+    push(o, l, r);
+    int m = (l + r) / 2;
+    if (ql <= m) update(2 * o, l, m, ql, qr);
+    if (qr > m) update(2 * o + 1, m + 1, r, ql, qr);
+    // Children changed, so rebuild this node from them.
+    sq[o] = (sq[2 * o] + sq[2 * o + 1]) % mod;
+    sum[o] = (sum[2 * o] + sum[2 * o + 1]) % mod;
+  }
+
+  public:
+  int sumCounts(vector<int>& nums) {
+    int n = nums.size();
+    sum.assign(4 * n, 0);
+    sq.assign(4 * n, 0);
+    tag.assign(4 * n, 0);
+
+    // CONCEPT: sweep the right endpoint r.
+    // d[l] = number of distinct values in nums[l..r].
+    // Contribution of this r = Σ d[l]^2 over l in [0, r].
+    mi last; // value -> last index it appeared
+    i64 res = 0;
+
+    fo(i, 0, n) {
+      int prev = last.count(nums[i]) ? last[nums[i]] : -1;
+
+      // nums[r] is a NEW distinct value exactly for starts l in (prev, r].
+      // For l <= prev, that value was already counted, so no change.
+      update(1, 0, n - 1, prev + 1, i);
+
+      // Indices > r are still 0 and 0^2 = 0, so root's sq is exactly
+      // Σ d[0..r]^2. No range query needed, just read the root.
+      res = (res + sq[1]) % mod;
+
+      last[nums[i]] = i;
+    }
+
+    return res;
   }
 };
