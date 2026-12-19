@@ -591,7 +591,7 @@ static const int _fast_io = [] () {
 // All the values of nums are unique.
 
 class Solution {
-  public:
+  public: // same as 2709
 
   vi rank, par; // rank[root] = component size, par[p] = pointer toward group root
 
