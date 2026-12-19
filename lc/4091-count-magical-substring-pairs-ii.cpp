@@ -647,6 +647,7 @@ PART 3: OPTIMISED CODE
 
 class Solution {
   public:
+  // check 2916 for segtree approach with tighter constraints (here max distinct = 26)
   long long countMagicalPairs(string s) {
     int n = static_cast<int>(s.size());
 
