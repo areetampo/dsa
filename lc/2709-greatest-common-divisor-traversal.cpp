@@ -593,7 +593,11 @@ static const int _fast_io = [] () {
 /********************************************************/
 
 class Solution {
-  public: // same as 0952: check lc/0952 for explanation
+  public:
+  // similar to 0952: check lc/0952 for explanation
+  // both rank[] init with 0 as as 'final_rank' is assigned while traversal and represents component size
+  // also similar to 1998 but in that:
+  // rank[] init with 1 as its just used to group el and doesnt represent component size
   bool canTraverseAllPairs(vector<int>& a) {
     int n = sz(a);
     if (n == 1) return true;

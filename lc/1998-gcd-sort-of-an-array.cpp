@@ -597,10 +597,13 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
+  // similar to 2709, 0952: check lc/0952 for explanation
+  // both rank[] init with 0 as as 'final_rank' is assigned while traversal and represents component size
+  // here rank[] init with 1 as its just used to group el and doesnt represent component size
   bool gcdSort(vector<int>& a) {
     int n = sz(a);
 
-    vi par(MAXN), rank(MAXN, 0);
+    vi par(MAXN), rank(MAXN, 1);
     iota(all(par), 0);
 
     auto get_par = [&] (int x) -> int {
@@ -641,23 +644,21 @@ class Solution {
       indices[final_par].pb(i);
     }
 
-    UMap<int, vi> groups; // parent prime -> all indices
-    fo(i, 0, n) {
+    UMap<int, vi> groups; // final parent prime -> all indices
+    fo(i, 0, MAXN) {
       int p = get_par(i);
       trav(id, indices[i]) groups[p].pb(id);
     }
-    dbg(groups);
 
-    for (auto& [p, v] : groups) {
+    for (auto& [p, v] : groups) { // each group sorted in a[]
       sort(all(v));
-      vi id(sz(v));
-      iota(all(id), 0);
-      sort(all(id), [&] (CA i, CA j) {
-        return a[i] < a[j];
-      });
-      fo(i, 0, sz(v)) {
-        a[i] = a[id[i]];
-      }
+
+      vi vals;
+      for (int i : v) vals.pb(a[i]);
+
+      sort(all(vals));
+
+      fo(i, 0, sz(v)) a[v[i]] = vals[i];
     }
 
     return is_sorted(all(a));

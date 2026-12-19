@@ -591,7 +591,11 @@ static const int _fast_io = [] () {
 // All the values of nums are unique.
 
 class Solution {
-  public: // same as 2709
+  public:
+  // similar to 2709: check lc/0952 for explanation
+  // both rank[] init with 0 as as 'final_rank' is assigned while traversal and represents component size
+  // also similar to 1998 but in that:
+  // rank[] init with 1 as its just used to group el and doesnt represent component size
 
   vi rank, par; // rank[root] = component size, par[p] = pointer toward group root
 
