@@ -717,7 +717,7 @@ class Solution {
       fo(k, 1, 27)
         res += (i64)cur[k] * R[j + 1][k]; // cast first to avoid overflow
     }
-    
+
     return res;
   }
 };
