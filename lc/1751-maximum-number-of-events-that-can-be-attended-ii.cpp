@@ -595,25 +595,25 @@ class Solution {
     });
 
     // dp[i] = best value from events[i..n-1] using at most j events (current layer)
-    vi dp(n + 1, 0);
+    vi dp(n + 1, 0), ndp(n + 1, 0);
 
     // precompute next non-overlapping index for each event
     vi nxt(n);
     fo(i, 0, n) {
-      nxt[i] = lower_bound(
+      nxt[i] = upper_bound(
         events.begin() + i + 1, events.end(), events[i][1],
-        [&] (CA event, int x) { return event[0] <= x; }
+        [&] (int x, CA event) { return x < event[0]; }
       ) - events.begin();
     }
 
     rep(k) {
-      vi prev(dp);
-      dp[n] = 0;
+      fill(all(ndp), 0);
       fr(i, n - 1, 0) {
-        int skip = dp[i + 1];                    // current layer
-        int take = events[i][2] + prev[nxt[i]];  // previous layer
-        dp[i] = max(skip, take);
+        int skip = ndp[i + 1];                 // current layer
+        int take = events[i][2] + dp[nxt[i]];  // previous layer
+        ndp[i] = max(skip, take);
       }
+      dp.swap(ndp);
     }
 
     return dp[0];
