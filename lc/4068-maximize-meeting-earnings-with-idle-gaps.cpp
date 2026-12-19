@@ -527,7 +527,7 @@ static const int _fast_io = [] () {
   // swap_mod();
 
   return 0;
-  }();
+}();
 
 /********************************************************/
 /* class Solution { ... };  <- paste problem code below */
@@ -558,59 +558,59 @@ static const int _fast_io = [] () {
 
 // This is much faster than the `O(n log n)` you'd still need *plus* PQ overhead/pruning bookkeeping in your priority-queue idea, and it's simpler to prove correct because each `dp[i]` is a clean, well - defined optimum(no risk of stale / pruned entries causing subtle bugs).
 
-  class Solution {
-    public:
-    long long maxEarnings(vector<vector<int>>& meet) {
-      int n = sz(meet);
-      vector<int> idx(n);
-      iota(idx.begin(), idx.end(), 0);
-      sort(all(idx), [&] (CA a, CA b) {
-        return meet[a][0] < meet[b][0];
-        });
+class Solution {
+  public:
+  long long maxEarnings(vector<vector<int>>& meet) {
+    int n = sz(meet);
+    vector<int> idx(n);
+    iota(idx.begin(), idx.end(), 0);
+    sort(all(idx), [&] (CA a, CA b) {
+      return meet[a][0] < meet[b][0];
+    });
 
-      // coordinate-compress end times
-      vector<int> sorted_ends(n);
-      fo(i, 0, n) sorted_ends[i] = meet[i][1];
-      sort(all(sorted_ends));
-      sorted_ends.erase(unique(all(sorted_ends)), sorted_ends.end());
-      int m = sz(sorted_ends);
+    // coordinate-compress end times
+    vector<int> sorted_ends(n);
+    fo(i, 0, n) sorted_ends[i] = meet[i][1];
+    sort(all(sorted_ends));
+    sorted_ends.erase(unique(all(sorted_ends)), sorted_ends.end());
+    int m = sz(sorted_ends);
 
-      vi fenw(m + 1, -INF);
+    vi fenw(m + 1, -INF);
 
-      auto update = [&] (int i, i64 val) {
-        for (; i <= m; i += i & (-i))
-          fenw[i] = max(fenw[i], val);
-        };
-      auto query = [&] (int i) -> i64 { // max over ranks [1..i]
-        i64 res = -INF;
-        for (; i > 0; i -= i & (-i))
-          res = max(res, fenw[i]);
-        return res;
-        };
+    auto update = [&] (int i, i64 val) {
+      for (; i <= m; i += i & (-i))
+        fenw[i] = max(fenw[i], val);
+    };
+    auto query = [&] (int i) -> i64 { // max over ranks [1..i]
+      i64 res = -INF;
+      for (; i > 0; i -= i & (-i))
+        res = max(res, fenw[i]);
+      return res;
+    };
 
-      i64 res = 0;
-      fo(ii, 0, n) {
-        int i = idx[ii];
-        i64 start = meet[i][0], end = meet[i][1], rev = meet[i][2];
+    i64 res = 0;
+    fo(ii, 0, n) {
+      int i = idx[ii];
+      i64 start = meet[i][0], end = meet[i][1], rev = meet[i][2];
 
-        // cnt of distinct end times <= start
-        int pos = upper_bound(all(sorted_ends), start) - sorted_ends.begin();
+      // cnt of distinct end times <= start
+      int pos = upper_bound(all(sorted_ends), start) - sorted_ends.begin();
 
-        i64 best = 0;
-        if (pos > 0) {
-          i64 q = query(pos);
-          if (q > -INF / 2) {
-            best = max(best, start + q);
-          }
+      i64 best = 0;
+      if (pos > 0) {
+        i64 q = query(pos);
+        if (q > -INF / 2) {
+          best = max(best, start + q);
         }
-
-        i64 dp = rev + best;
-        smax(res, dp);
-
-        int end_rank = lower_bound(all(sorted_ends), end) - sorted_ends.begin() + 1;
-        update(end_rank, dp - end);
       }
 
-      return res;
+      i64 dp = rev + best;
+      smax(res, dp);
+
+      int end_rank = lower_bound(all(sorted_ends), end) - sorted_ends.begin() + 1;
+      update(end_rank, dp - end);
     }
+
+    return res;
+  }
 };
