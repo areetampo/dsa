@@ -592,20 +592,32 @@ class Solution {
     int n = sz(events);
 
     vvi dp(n + 1, vi(3, -INF));
-    // dp[i][s] = max score of first i events with i-th event's state = s
+    // dp[i][s] = max score of first i events, ending in state s
 
-    fill(all(dp[0]), 0);
-    fo(i, 1, n + 1) {
+    fo(s, 0, 3) dp[1][s] = events[0][s];
+
+    fo(i, 2, n + 1) {
       auto& cur = events[i - 1];
-      fo(p, 0, 3) {
-        fo(c, 0, 3) {
-          if (p == c) {
-            fo(k, 0, i) {
-              smax(dp[i][c], dp[k][c] + cur[c] - (i64)decay[c] * k);
-            }
-          } else {
-            smax(dp[i][c], dp[i - 1][p] + cur[c] - costs[c][p]);
-          }
+
+      fo(c, 0, 3) {
+          // Option 1: switch from another state p to c.
+          // Switching has a fixed penalty, independent of run length.
+        fo(p, 0, 3) {
+          if (p == c) continue;
+
+          smax(dp[i][c],
+            dp[i - 1][p] + cur[c] - costs[p][c]);
+        }
+
+        // Option 2: stay in state c.
+        // Let the current consecutive run have length k.
+        // The previous run lengths at each stay were 1, 2, ..., k-1.
+        // Hence, total penalty = decay[c] * (k * (k - 1) / 2).
+        fo(k, 1, i) {
+          i64 penalty = (i64)decay[c] * k * (k - 1) / 2;
+
+          smax(dp[i][c],
+            dp[i - k][c] + cur[c] - penalty);
         }
       }
     }
