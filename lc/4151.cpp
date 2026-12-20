@@ -586,3 +586,9 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  long long extremumRatioSum(vector<int>& a) {
+
+  }
+};

@@ -586,3 +586,22 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int countGoodArrays(vector<int>& a) {
+    int n = sz(a);
+
+    vi dp(103, 0), ndp(103, 0);
+    fo(x, 1, a[0] + 1) dp[x] = 1;
+
+    fo(i, 1, n) {
+      fill(all(ndp), 0);
+      fo(x, 1, a[i] + 1) {
+        ndp[x] = (dp[x - 1] + dp[x] + dp[x + 1]) % MOD;
+      }
+      dp.swap(ndp);
+    }
+
+    return accumulate(dp.begin() + 1, dp.begin() + 101, 0ll) % MOD;
+  }
+};

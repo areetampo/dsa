@@ -586,3 +586,20 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  long long extremumRatioSum(vector<int>& a) {
+    int n = sz(a);
+
+    i64 res = 0;
+
+    for (int i = 0, j; i < n; i = j) {
+      j = i;
+      while (j < n && a[i] == a[j]) j++;
+      i64 l = j - i;
+      res += l * (l + 1) / 2;
+    }
+
+    return res;
+  }
+};

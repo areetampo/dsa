@@ -589,6 +589,15 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   int calculateScore(string word, string chars, vector<int>& limits) {
+    vi cnt(26, 0);
+    fo(i, 0, sz(chars)) cnt[chars[i] - 'a'] = limits[i];
 
+    int res = 0;
+
+    trav(c, word) {
+      if (--cnt[c - 'a'] >= 0) res++;
+    }
+
+    return res;
   }
 };
