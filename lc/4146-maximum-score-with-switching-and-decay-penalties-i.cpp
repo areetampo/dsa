@@ -588,40 +588,42 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
-  long long maxScore(vector<vector<int>>& events, vector<vector<int>>& costs, vector<int>& decay) {
+  long long maxScore(vector<vector<int>>& events, vector<vector<int>>& transitionCost, vector<int>& decay) {
     int n = sz(events);
 
-    vvi dp(n + 1, vi(3, -INF));
-    // dp[i][s] = max score of first i events, ending in state s
+    // prefix[s][i] = sum of events[0..i-1][s]
+    vvi prefix(3, vi(n + 1, 0));
+    fo(s, 0, 3) {
+      fo(i, 0, n) {
+        prefix[s][i + 1] = prefix[s][i] + events[i][s];
+      }
+    }
 
-    fo(s, 0, 3) dp[1][s] = events[0][s];
+    // dp[i][s]: best score for steps 0..i, run of state s ends exactly at i
+    vvi dp(n, vi(3, -INF));
 
-    fo(i, 2, n + 1) {
-      auto& cur = events[i - 1];
-
-      fo(c, 0, 3) {
-          // Option 1: switch from another state p to c.
-          // Switching has a fixed penalty, independent of run length.
-        fo(p, 0, 3) {
-          if (p == c) continue;
-
-          smax(dp[i][c],
-            dp[i - 1][p] + cur[c] - costs[p][c]);
-        }
-
-        // Option 2: stay in state c.
-        // Let the current consecutive run have length k.
-        // The previous run lengths at each stay were 1, 2, ..., k-1.
-        // Hence, total penalty = decay[c] * (k * (k - 1) / 2).
-        fo(k, 1, i) {
-          i64 penalty = (i64)decay[c] * k * (k - 1) / 2;
-
-          smax(dp[i][c],
-            dp[i - k][c] + cur[c] - penalty);
+    fo(i, 0, n) {
+      fo(s, 0, 3) {
+        fo(j, 0, i + 1) { // run covers j..i
+          i64 entry;
+          if (j == 0) {
+            entry = 0; // free start
+          } else {
+            entry = -INF;
+            fo(p, 0, 3) {
+              if (p == s || dp[j - 1][p] == -INF) continue;
+              smax(entry, dp[j - 1][p] - transitionCost[p][s]);
+            }
+            if (entry == -INF) continue;
+          }
+          i64 L = i - j + 1;
+          i64 gain = prefix[s][i + 1] - prefix[s][j];
+          i64 penalty = (i64)decay[s] * L * (L - 1) / 2;
+          smax(dp[i][s], entry + gain - penalty);
         }
       }
     }
 
-    return *max_element(all(dp[n]));
+    return *max_element(all(dp[n - 1]));
   }
 };
