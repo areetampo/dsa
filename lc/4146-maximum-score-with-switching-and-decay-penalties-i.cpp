@@ -599,6 +599,9 @@ class Solution {
       }
     }
 
+    // T: n^2 * 9, S: n * 3
+
+    /*
     // dp[i][s]: best score for steps 0..i, run of state s ends exactly at i
     vvi dp(n, vi(3, -INF));
 
@@ -625,5 +628,10 @@ class Solution {
     }
 
     return *max_element(all(dp[n - 1]));
+    */
+
+    // T: n, S: n
+
+
   }
 };
