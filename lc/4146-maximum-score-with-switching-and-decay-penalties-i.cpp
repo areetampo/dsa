@@ -586,3 +586,21 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  long long maxScore(vector<vector<int>>& events, vector<vector<int>>& costs, vector<int>& decay) {
+    int n = sz(events);
+
+    vvi dp(3, vi(n + 1, 0));
+    // dp[state][k] = max score at state with prev k same state
+
+    fo(i, 0, n) {
+      auto& cur = events[i];
+      fo(p, 0, 3) {
+        fo(c, 0, 3) {
+          
+        }
+      }
+    }
+  }
+};

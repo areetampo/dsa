@@ -586,3 +586,15 @@ static const int _fast_io = [] () {
 
 /********************************************************/
 
+class Solution {
+  public:
+  int countSubarrays(vector<int>& a) {
+    USet<int> seen;
+    int res = 0;
+    trav(i, a) {
+      if (seen.contains(i)) res++;
+      else seen.insert(i);
+    }
+    return res;
+  }
+};
