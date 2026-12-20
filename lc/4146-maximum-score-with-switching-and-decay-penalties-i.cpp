@@ -591,16 +591,25 @@ class Solution {
   long long maxScore(vector<vector<int>>& events, vector<vector<int>>& costs, vector<int>& decay) {
     int n = sz(events);
 
-    vvi dp(3, vi(n + 1, 0));
-    // dp[state][k] = max score at state with prev k same state
+    vvi dp(n + 1, vi(3, -INF));
+    // dp[i][s] = max score of first i events with i-th event's state = s
 
-    fo(i, 0, n) {
-      auto& cur = events[i];
+    fill(all(dp[0]), 0);
+    fo(i, 1, n + 1) {
+      auto& cur = events[i - 1];
       fo(p, 0, 3) {
         fo(c, 0, 3) {
-          
+          if (p == c) {
+            fo(k, 0, i) {
+              smax(dp[i][c], dp[k][c] + cur[c] - (i64)decay[c] * k);
+            }
+          } else {
+            smax(dp[i][c], dp[i - 1][p] + cur[c] - costs[c][p]);
+          }
         }
       }
     }
+
+    return *max_element(all(dp[n]));
   }
 };
