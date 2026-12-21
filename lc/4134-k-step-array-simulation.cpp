@@ -588,16 +588,46 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
-  vector<int> simulateArray(vector<int>& a, int k) {
-    int n = sz(a);
+  vector<int> simulateArray(vector<int>& A, int k) {
+    int n = sz(A);
 
-    for (int i = 0, j; i < n; i = j + 1) {
-      j = i;
-      while (j + 1 < n && a[j] <= a[j + 1]) j++;
-      a[i] -= k;
-      a[j] += k;
+    /* O(n)
+    Pad A with two inf on the left and two - inf on the right,
+    so boundary elements follow the exact same rules :
+
+    x > inf is always false (no left neighbor for A[0]).
+    x <= -inf is always false (no right neighbor for A[n - 1]).
+
+    For each a[i](where 2 <= i < n + 2), there are 4 cases:
+
+    Peak(a[i - 1] < a[i] > a[i + 1]) :
+      Increases by 1 in every step, so A[i - 2] += k.
+
+    Valley(a[i - 1] >= a[i] <= a[i + 1]) :
+      Decreases by 1 in every step, so A[i - 2] -= k.
+
+    Plateau edge becoming a peak :
+      a[i - 1] < a[i] == a[i + 1] <= a[i + 2]
+      a[i - 2] >= a[i - 1] == a[i] > a[i + 1]
+      Stays unchanged in step 1 while its equal neighbor drops by 1.
+      From step 2 onward it is a peak, so A[i - 2] += k - 1.
+
+    All other cases : Never changes in any step.
+    */
+
+    vector<int> a(n + 4, INT_MIN);
+    a[0] = a[1] = INT_MAX;
+    copy(A.begin(), A.end(), a.begin() + 2);
+    for (int i = 2; i < n + 2; i++) {
+      if (a[i - 1] < a[i] && a[i] > a[i + 1]) {
+        A[i - 2] += k;
+      } else if (a[i - 1] >= a[i] && a[i] <= a[i + 1]) {
+        A[i - 2] -= k;
+      } else if ((a[i - 1] < a[i] && a[i] == a[i + 1] && a[i + 1] <= a[i + 2]) ||
+        (a[i - 2] >= a[i - 1] && a[i - 1] == a[i] && a[i] > a[i + 1])) {
+        A[i - 2] += k - 1;
+      }
     }
-
-    return a;
+    return A;
   }
 };
