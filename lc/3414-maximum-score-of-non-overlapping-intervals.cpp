@@ -588,38 +588,48 @@ static const int _fast_io = [] () {
 
 class Solution {
   public:
-  vector<int> maximumWeight(vector<vector<int>>& iv) {
+  vector<int> maximumWeight(vector<vector<int>>& iv, int k = 4) {
     int n = sz(iv);
 
     vi idx(n);
     iota(all(idx), 0);
-    // sort by end
-    sort(all(idx), [&] (CA a, CA b) {
-      return iv[a][1] < iv[b][1];
+    // Sort by start position for binary searching the next compatible interval.
+    sort(all(idx), [&] (int a, int b) {
+      return iv[a][0] < iv[b][0];
     });
 
-    // traverse backwards, easier to binary search for a start > end to the right
-    vector<pair<i64, vector<int>>> dp(n + 1, make_pair(0, vector<int>()));
-    // dp[i] = max wt choosing iv[i..n-1] intervals and chosen indices
+    // traverse backwards, easier to binary search to the right for a start > end
+    vector<vector<pair<i64, vector<int>>>> dp(n + 1, vector<pair<i64, vector<int>>>(k + 1));
+    // dp[i][x] = (max weight, lexicographically smallest sorted index sequence)
+    // using at most x intervals from sorted positions [i..n-1].
 
+    fo(x, 0, k + 1) dp[n][x] = { 0,{} };
     fr(i, n - 1, 0) {
-      // skip
-      dp[i] = dp[i + 1];
+      fo(x, 0, k + 1) {
+        // skip
+        dp[i][x] = dp[i + 1][x];
 
-      // take
-      int end = iv[i][1], wt = iv[i][2];
-      int pos = upper_bound(idx.begin() + i + 1, idx.end(), end, [&] (int val, int index) {
-        return val < iv[index][0];
-      }) - idx.begin();
+        // take
+        if (x == 0) continue;
+        int end = iv[idx[i]][1], wt = iv[idx[i]][2];
+        // first interval whose start is strictly greater than current end
+        int pos = upper_bound(idx.begin() + i + 1, idx.end(), end,
+          [&] (int val, int index) {
+          return val < iv[index][0];
+        }) - idx.begin();
 
-      auto [w, v] = dp[pos];
-      if (w + wt > dp[i].ff) {
-        dp[i].ss = 
-      } else if (w + wt == dp[i].ff) {
+        auto [w, v] = dp[pos][x - 1];
 
+        // insert original index while maintaining sorted order
+        v.insert(lower_bound(all(v), idx[i]), idx[i]); // lower_bound gives insert position
+
+        if (w + wt > dp[i][x].ff ||
+          (w + wt == dp[i][x].ff && v < dp[i][x].ss)) {
+          dp[i][x] = { w + wt, v };
+        }
       }
     }
 
-    return dp[0].ss;
+    return dp[0][k].ss;
   }
 };
