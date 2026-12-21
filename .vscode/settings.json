@@ -1,6 +1,6 @@
 {
   /* --- Editor & UI --- */
-  "window.zoomLevel": -0.3,
+  "window.zoomLevel": 0,
   "window.commandCenter": false,
   "workbench.colorTheme": "Gruvbox Dark Hard",
   "workbench.editor.enablePreview": false,

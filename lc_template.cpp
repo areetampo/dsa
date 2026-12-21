@@ -569,19 +569,13 @@ using M18 = ModInt64<1'000'000'000'000'000'009ULL>;
 
 
 
-static bool init_state = [] () {
-
-
-  return true;
-}();
-
-static const int _fast_io = [] () {
+const bool _init = [] () {
   ios_base::sync_with_stdio(false);
   cin.tie(nullptr);
 
 
 
-  return 0;
+  return true;
 }();
 
 /********************************************************/
