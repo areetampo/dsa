@@ -1,25 +1,4 @@
-C:\Iris\dsa\cf\2297\b.cpp: In function 'void solve()':
-C:\Iris\dsa\cf\2297\b.cpp:569:4: error: no match for call to '(solve()::<lambda(int, UMap<int, int>&)>) (i64&, std::map<int, int>&)'
-  569 |   f(a, fa); f(b, fb);
-      |   ~^~~~~~~
-  • there is 1 candidate
-    C:\Iris\dsa\cf\2297\b.cpp:560:14:
-      560 |   auto f = [&] (int x, UMap<int, int>& fx) {
-          |              ^
-    • candidate 1: 'solve()::<lambda(int, UMap<int, int>&)>'
-      C:\Iris\dsa\cf\2297\b.cpp:560:12:
-        560 |   auto f = [&] (int x, UMap<int, int>& fx) {
-            |            ^
-      • no known conversion for argument 2 from 'std::map<int, int>' to 'UMap<int, int>&' {aka 'std::unordered_map<int, int, chash, std::equal_to<int>, std::allocator<std::pair<const int, int> > >&'}
-C:\Iris\dsa\cf\2297\b.cpp:569:14: error: no match for call to '(solve()::<lambda(int, UMap<int, int>&)>) (i64&, std::map<int, int>&)'
-  569 |   f(a, fa); f(b, fb);
-      |             ~^~~~~~~
-  • there is 1 candidate
-    C:\Iris\dsa\cf\2297\b.cpp:560:14:
-      560 |   auto f = [&] (int x, UMap<int, int>& fx) {
-          |              ^
-    • candidate 1: 'solve()::<lambda(int, UMap<int, int>&)>'
-      C:\Iris\dsa\cf\2297\b.cpp:560:12:
-        560 |   auto f = [&] (int x, UMap<int, int>& fx) {
-            |            ^
-      • no known conversion for argument 2 from 'std::map<int, int>' to 'UMap<int, int>&' {aka 'std::unordered_map<int, int, chash, std::equal_to<int>, std::allocator<std::pair<const int, int> > >&'}
+C:\Iris\dsa\cf\2256\b.cpp: In function 'void solve()':
+C:\Iris\dsa\cf\2256\b.cpp:572:12: error: 'valid' was not declared in this scope
+  572 | 
+      |            ^    
