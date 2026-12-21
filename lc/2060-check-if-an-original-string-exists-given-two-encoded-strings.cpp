@@ -596,12 +596,12 @@ class Solution {
     // Only the lagging side ever moves, so |diff| never exceeds 999.
     const int OFF = 1000;
 
+    /*
     // dp[i][j][diff + OFF]:
     //   i = s1[0..i] consumed, j = s2[0..j] consumed
     //   -1 = unvisited, 0 = impossible, 1 = possible
     vector<vvi> dp(n + 1, vvi(m + 1, vi(2001, -1)));
 
-    /*
     function<bool(int, int, int)> f = [&] (int i, int j, int diff) -> bool {
       // Safety bound (never actually triggers, see above).
       if (diff < -1000 || diff > 1000) return false;
@@ -690,13 +690,14 @@ class Solution {
     return f(0, 0, 0);
     */
 
-    // tabulation
+    // tabulation: (gives TLE on the LC q, use memo instead since it doesnt visit every state)
     // dp[i][j][d + OFF] =
     // first i chars of s1 consumed, first j chars of s2 consumed, s1 ahead of s2 by d
-    // trav left to right and check before
+    // trav left to right and check prev
 
+    // The memo version needs -1 as a sentinel, while the tabulation has no unvisited states, so it should use plain 0/1.
+    vector<vvb> dp(n + 1, vvb(m + 1, vb(2001, 0)));
     dp[0][0][OFF] = 1;
-
     for (int i = 0; i <= n; i++) {
       for (int j = 0; j <= m; j++) {
         if (i == 0 && j == 0) continue;
