@@ -589,66 +589,107 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   bool possiblyEquals(string s1, string s2) {
-    int n = sz(s1), m = sz(s2);
+    int n = s1.size(), m = s2.size();
 
-    int OFF = 1000;
-    vector<vvi> dp(n + 1, vvi(n + 1, vi(2001, -1)));
-    // dp[i][j][diff] =
-    // until i-th chars of s1, until j-th chars of s2
-    // diff: s1 ahead of s2 by how many chars [-1000,1000]
-    // -1 unprocessed state, 0 not doable, 1 doable
+    // diff = (chars s1 has generated so far) - (chars s2 has generated so far)
+    // Digits are 1-9 and runs are at most 3 long, so a single number is <= 999.
+    // Only the lagging side ever moves, so |diff| never exceeds 999.
+    const int OFF = 1000;
 
+    // dp[i][j][diff + OFF]:
+    //   i = chars of s1 consumed, j = chars of s2 consumed
+    //   -1 = unvisited, 0 = impossible, 1 = possible
+    vector<vector<vector<int>>> dp(n + 1, vector<vector<int>>(m + 1, vector<int>(2001, -1)));
+
+    /*
     function<bool(int, int, int)> f = [&] (int i, int j, int diff) -> bool {
-      if (diff < -1000 || diff > 1000) return 0;
-      if (i == n && j == m && diff == 0) return 1;
-      if (i == n && j < m && diff <= 0) return 0;
-      if (i < n && j == m && diff >= 0) return 0;
+        // Safety bound (never actually triggers, see above).
+      if (diff < -1000 || diff > 1000) return false;
 
-      if (dp[i][j][diff + OFF] != -1) return dp[i][j][diff + OFF];
-      bool r = 0;
+      // Both strings fully consumed: valid only if both generated equal lengths.
+      if (i == n && j == m) return diff == 0;
+
+      // s1 is finished, but s2 still has characters. Each remaining s2 token
+      // generates at least 1 char, so s2 can only get further ahead (diff
+      // decreases). If diff <= 0, s1 can never catch up -> impossible.
+      if (i == n && diff <= 0) return false;
+
+      // Mirror case: s2 finished, s1 still has tokens, and s1 is not behind.
+      if (j == m && diff >= 0) return false;
+
+      // After these checks:
+      //   diff == 0 -> i < n and j < m
+      //   diff > 0  -> j < m   (s1 may be finished, only s2 is touched)
+      //   diff < 0  -> i < n   (s2 may be finished, only s1 is touched)
+
+      int& memo = dp[i][j][diff + OFF];
+      if (memo != -1) return memo;
+
+      bool r = false;
 
       if (diff == 0) {
+        // Aligned: both strings have generated the same number of chars.
         bool d1 = isdigit(s1[i]), d2 = isdigit(s2[j]);
 
-        if (!d1 && !d2) r |= f(i + 1, j + 1, diff);
-
-        if (d1) {
+        if (!d1 && !d2) {
+          // Two real letters must match exactly.
+          r = (s1[i] == s2[j]) && f(i + 1, j + 1, 0);
+        } else if (d1) {
+          // s1 starts a number: try 1, 2, or 3 digits as that number.
+          // s1 goes ahead by num; s2 will catch up in later calls.
+          for (int k = 0, num = 0; k < 3 && i + k < n && isdigit(s1[i + k]); k++) {
+            num = num * 10 + (s1[i + k] - '0');
+            r |= f(i + k + 1, j, num);
+            if (r) break;
+          }
+        } else {
+          // s1[i] is a letter, s2[j] is a digit: s2 goes ahead by num.
+          for (int k = 0, num = 0; k < 3 && j + k < m && isdigit(s2[j + k]); k++) {
+            num = num * 10 + (s2[j + k] - '0');
+            r |= f(i, j + k + 1, -num);
+            if (r) break;
+          }
+        }
+      } else if (diff > 0) {
+        // s1 is ahead, so s2 must move to catch up.
+        if (!isdigit(s2[j])) {
+          // A real letter in s2 is matched against one wildcard of s1.
+          r |= f(i, j + 1, diff - 1);
+        } else {
+          // A digit run in s2: try each 1-3 digit split.
+          for (int k = 0, num = 0; k < 3 && j + k < m && isdigit(s2[j + k]); k++) {
+            num = num * 10 + (s2[j + k] - '0');
+            r |= f(i, j + k + 1, diff - num);
+            if (r) break;
+          }
+        }
+      } else {
+        // diff < 0: s2 is ahead, so s1 must move to catch up (mirror image).
+        if (!isdigit(s1[i])) {
+          r |= f(i + 1, j, diff + 1);
+        } else {
           for (int k = 0, num = 0; k < 3 && i + k < n && isdigit(s1[i + k]); k++) {
             num = num * 10 + (s1[i + k] - '0');
             r |= f(i + k + 1, j, diff + num);
+            if (r) break;
           }
-        }
-
-        // just expanding s1 is enough as new diff will make next f() process case diff > 0
-        // if (d2) {
-        //   for (int k = 0, num = 0; k < 3 && j + k < m && isdigit(s2[j + k]); k++) {
-        //     num = num * 10 + (s2[j + k] - '0');
-        //     r |= f(i, j + k + 1, diff - num);
-        //   }
-        // }
-      } else if (diff > 0) { // s1 ahead, move s2
-        // consume letter
-        r |= f(i, j + 1, diff - 1);
-
-        // consume digit(s)
-        for (int k = 0, num = 0; k < 3 && j + k < m && isdigit(s2[j + k]); k++) {
-          num = num * 10 + (s2[j + k] - '0');
-          r |= f(i, j + k + 1, diff - num);
-        }
-      } else { // s2 ahead, move s1
-        // consume letter
-        r |= f(i + 1, j, diff + 1);
-
-        // consume digit(s)
-        for (int k = 0, num = 0; k < 3 && i + k < n && isdigit(s1[i + k]); k++) {
-          num = num * 10 + (s1[i + k] - '0');
-          r |= f(i + k + 1, j, diff + num);
         }
       }
 
-      return dp[i][j][diff + OFF] = r;
+      return memo = r;
     };
 
     return f(0, 0, 0);
+    */
+
+    // tabulation
+
+    fo(i, 1, n + 1) {
+      fo(j, 1, m + 1) {
+        fo(d, 0, 2002) {
+          int diff = d - OFF;
+        }
+      }
+    }
   }
 };
