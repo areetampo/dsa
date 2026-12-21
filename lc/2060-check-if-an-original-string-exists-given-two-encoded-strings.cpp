@@ -589,7 +589,7 @@ static const int _fast_io = [] () {
 class Solution {
   public:
   bool possiblyEquals(string s1, string s2) {
-    int n = s1.size(), m = s2.size();
+    int n = sz(s1), m = sz(s2);
 
     // diff = (chars s1 has generated so far) - (chars s2 has generated so far)
     // Digits are 1-9 and runs are at most 3 long, so a single number is <= 999.
@@ -597,13 +597,13 @@ class Solution {
     const int OFF = 1000;
 
     // dp[i][j][diff + OFF]:
-    //   i = chars of s1 consumed, j = chars of s2 consumed
+    //   i = s1[0..i] consumed, j = s2[0..j] consumed
     //   -1 = unvisited, 0 = impossible, 1 = possible
-    vector<vector<vector<int>>> dp(n + 1, vector<vector<int>>(m + 1, vector<int>(2001, -1)));
+    vector<vvi> dp(n + 1, vvi(m + 1, vi(2001, -1)));
 
     /*
     function<bool(int, int, int)> f = [&] (int i, int j, int diff) -> bool {
-        // Safety bound (never actually triggers, see above).
+      // Safety bound (never actually triggers, see above).
       if (diff < -1000 || diff > 1000) return false;
 
       // Both strings fully consumed: valid only if both generated equal lengths.
@@ -634,7 +634,9 @@ class Solution {
         if (!d1 && !d2) {
           // Two real letters must match exactly.
           r = (s1[i] == s2[j]) && f(i + 1, j + 1, 0);
-        } else if (d1) {
+        }
+
+        if (d1) {
           // s1 starts a number: try 1, 2, or 3 digits as that number.
           // s1 goes ahead by num; s2 will catch up in later calls.
           for (int k = 0, num = 0; k < 3 && i + k < n && isdigit(s1[i + k]); k++) {
@@ -642,7 +644,9 @@ class Solution {
             r |= f(i + k + 1, j, num);
             if (r) break;
           }
-        } else {
+        }
+
+        if (d2) {
           // s1[i] is a letter, s2[j] is a digit: s2 goes ahead by num.
           for (int k = 0, num = 0; k < 3 && j + k < m && isdigit(s2[j + k]); k++) {
             num = num * 10 + (s2[j + k] - '0');
@@ -650,7 +654,9 @@ class Solution {
             if (r) break;
           }
         }
-      } else if (diff > 0) {
+      }
+
+      if (diff > 0) {
         // s1 is ahead, so s2 must move to catch up.
         if (!isdigit(s2[j])) {
           // A real letter in s2 is matched against one wildcard of s1.
@@ -663,7 +669,9 @@ class Solution {
             if (r) break;
           }
         }
-      } else {
+      }
+
+      if (diff < 0) {
         // diff < 0: s2 is ahead, so s1 must move to catch up (mirror image).
         if (!isdigit(s1[i])) {
           r |= f(i + 1, j, diff + 1);
@@ -683,13 +691,55 @@ class Solution {
     */
 
     // tabulation
+    // dp[i][j][d + OFF] =
+    // first i chars of s1 consumed, first j chars of s2 consumed, s1 ahead of s2 by d
+    // trav left to right and check before
 
-    fo(i, 1, n + 1) {
-      fo(j, 1, m + 1) {
-        fo(d, 0, 2002) {
-          int diff = d - OFF;
+    dp[0][0][OFF] = 1;
+
+    for (int i = 0; i <= n; i++) {
+      for (int j = 0; j <= m; j++) {
+        if (i == 0 && j == 0) continue;
+
+        bool l1 = i > 0 && !isdigit(s1[i - 1]); // last s1 token is a letter
+        bool l2 = j > 0 && !isdigit(s2[j - 1]); // last s2 token is a letter
+
+        for (int diff = -999; diff <= 999; diff++) {
+          bool r = false;
+
+          // s1 letter consumed alone: s2 was ahead (src < 0), letter eats one wildcard
+          if (l1 && diff <= 0) r |= dp[i - 1][j][diff - 1 + OFF];
+
+          // s2 letter consumed alone: s1 was ahead (src > 0)
+          if (l2 && diff >= 0) r |= dp[i][j - 1][diff + 1 + OFF];
+
+          // aligned letters must match
+          if (diff == 0 && l1 && l2 && s1[i - 1] == s2[j - 1])
+            r |= dp[i - 1][j - 1][OFF];
+
+          // s1 digit run ending at i-1: s1 moves, so source diff was <= 0
+          if (i > 0 && isdigit(s1[i - 1])) {
+            for (int k = 0, num = 0, mul = 1; k < 3 && i - k > 0 && isdigit(s1[i - k - 1]); k++, mul *= 10) {
+              num += (s1[i - k - 1] - '0') * mul;
+              int src = diff - num;
+              if (src <= 0 && src >= -999) r |= dp[i - k - 1][j][src + OFF];
+            }
+          }
+
+          // s2 digit run ending at j-1: s2 moves, so source diff was >= 0
+          if (j > 0 && isdigit(s2[j - 1])) {
+            for (int k = 0, num = 0, mul = 1; k < 3 && j - k > 0 && isdigit(s2[j - k - 1]); k++, mul *= 10) {
+              num += (s2[j - k - 1] - '0') * mul;
+              int src = diff + num;
+              if (src >= 0 && src <= 999) r |= dp[i][j - k - 1][src + OFF];
+            }
+          }
+
+          dp[i][j][diff + OFF] = r;
         }
       }
     }
+
+    return dp[n][m][OFF];
   }
 };
