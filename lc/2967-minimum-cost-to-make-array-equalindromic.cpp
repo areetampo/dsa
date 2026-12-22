@@ -19,7 +19,7 @@ public:
                 long long a = 0;
                 for (int &el : nums) {
                     a += abs(el - (k-i));
-                }   
+                }
                 ans = min(ans, a);
                 break;
             }
@@ -29,7 +29,7 @@ public:
                 long long a = 0;
                 for (int &el : nums) {
                     a += abs(el - (k+i));
-                }   
+                }
                 ans = min(ans, a);
                 break;
             }
