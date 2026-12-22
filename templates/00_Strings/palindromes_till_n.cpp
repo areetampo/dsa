@@ -1,66 +1,33 @@
-// Palindromes up to n — generate by mirroring the first half of the digits.
-//
-// For a palindrome of length d, only the first ceil(d / 2) digits
-// are needed. Mirror them to construct the full palindrome.
-//
-// Odd length:  abc -> abcba  (don't mirror the middle digit)
-// Even length: abc -> abccba (mirror the whole first half)
-//
-// Complexity: O(number of palindromes <= n * digits(n)).
-// Memory: O(number of palindromes <= n) for the returned vector.
-//
-// Usage:
-//   vi p = palindromes(1000);
-//   // p = [1, 2, ..., 9, 11, 22, ..., 99, 101, ..., 999]
-//
-// NOTE: Uses i64, so n should fit in i64. The function includes 0
-// separately. If you don't want 0, remove p.pb(0).
-// If n is guaranteed to be reasonably small enough that 10^digits
-// never overflows i64, the function above is directly usable.
-
-i64 make_pal(i64 x, bool odd) {
-  i64 res = x;
-
-  // For odd length, the last digit is the middle digit, so it must not be mirrored.
-  if (odd) x /= 10;
-
-  while (x > 0) {
-    res = res * 10 + x % 10;
-    x /= 10;
-  }
-
-  return res;
-}
-
-// Get all palindromic numbers in [0, n], sorted increasingly.
-vi palindromes(i64 n) {
-  vi p;
+/**
+ * Generates all palindromes in [0, n] in increasing order.
+ *
+ * Generate each palindrome by mirroring its first half:
+ * - Even length: mirror the entire first half.
+ * - Odd length: mirror the first half excluding its last digit.
+ *
+ * Time: O(P * log(n)), Space: O(P).
+ */
+vector<int64_t> palindromes(int64_t n) {
+  vector<int64_t> p;
   if (n < 0) return p;
+  p.push_back(0);
 
-  // p.pb(0); // no 0
+  string s = to_string(n);
+  int max_d = s.size();
 
-  // Generate palindromes for every possible digit length.
-  for (i64 d = 1; ; d++) {
-    i64 half = (d + 1) / 2;
+  for (int d = 1; d <= max_d; d++) {
+    int h = (d + 1) / 2;
+    int lo = (d == 1 ? 1 : pow(10, h - 1));
+    int hi = pow(10, h);
 
-    // Smallest first-half value for this digit length.
-    i64 lo = 1;
-    fo(i, 1, half) lo *= 10;
+    for (int x = lo; x < hi; x++) {
+      string t = to_string(x);
+      string r = t.substr(0, d % 2 ? h - 1 : h);
+      reverse(r.begin(), r.end());
 
-    // Largest first-half value.
-    i64 hi = lo * 10 - 1;
-
-    // Prevent overflow / stop once this length is impossible.
-    if (lo > n && d > 1) break;
-
-    for (i64 x = lo; x <= hi; x++) {
-      i64 pal = make_pal(x, d & 1);
-
-      if (pal > n) break;
-      p.pb(pal);
-
-      // Avoid x++ overflow at i64 limit.
-      if (x == hi) break;
+      t += r;
+      if (stoll(t) > n) break;
+      p.push_back(stoll(t));
     }
   }
 
