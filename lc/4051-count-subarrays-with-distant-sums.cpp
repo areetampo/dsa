@@ -582,7 +582,55 @@ const bool _init = [] () {
 
 class Solution {
   public:
-  long long distantSubarrays(vector<int>& nums, int goal, int k) {
+  long long distantSubarrays(vector<int>& a, int goal, int k) {
+    int n = sz(a);
+    i64 x = (i64)goal - k, y = (i64)goal + k;
+    // res = subarrs with sum not in (x, y)
+    // res = total subarrs - invalid subarrs
+    // prefix sums:
+    // x < cur - prev < y
+    // x - cur < -prev < y - cur
+    // cur - y < prev < cur - x
+    // note: k = 0 case: prev == cur
 
+    vi ps = { 0 };
+    fo(i, 0, n) ps.pb(ps.back() + a[i]);
+
+    // use fenwick tree with coordinate compression for range count
+    vi cpy(ps);
+    sort(all(cpy));
+    cpy.erase(unique(all(cpy)), cpy.end());
+    int m = sz(cpy);
+    UMap<i64, int> id;
+    fo(i, 0, m) id[cpy[i]] = i + 1; // 1-based for fenwick tree
+    vi FT(m + 1, 0);
+
+    auto update = [&] (int i) -> void {
+      for (; i <= m; i += i & -i) FT[i]++;
+    };
+    auto sum = [&] (int i) -> int {
+      int r = 0;
+      for (; i > 0; i -= i & -i) r += FT[i];
+      return r;
+    };
+    auto cnt = [&] (i64 cur) -> i64 {
+      int l = upper_bound(all(cpy), cur - y) - cpy.begin();
+      int r = lower_bound(all(cpy), cur - x) - cpy.begin();
+      if (l == m || r == 0) return 0;
+      r--;
+      // range [l, r] of cpy represent valid prev(s)
+      return sum(r + 1) - sum(l);
+    };
+
+    i64 invalid = 0;
+
+    fo(i, 0, n + 1) {
+      // count exact prev occurences only for k=0
+      if (k == 0) invalid += sum(id[ps[i]]) - sum(id[ps[i]] - 1);
+      else invalid += cnt(ps[i]);
+      update(id[ps[i]]);
+    }
+
+    return (i64)n * (n + 1) / 2 - invalid;
   }
 };
