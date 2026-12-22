@@ -585,13 +585,13 @@ class Solution {
   long long distantSubarrays(vector<int>& a, int goal, int k) {
     int n = sz(a);
     i64 x = (i64)goal - k, y = (i64)goal + k;
+    i64 T = (i64)n * (n + 1) / 2;
     // res = subarrs with sum not in (x, y)
     // res = total subarrs - invalid subarrs
     // prefix sums:
     // x < cur - prev < y
     // x - cur < -prev < y - cur
     // cur - y < prev < cur - x
-    // note: k = 0 case: prev == cur
 
     vi ps = { 0 };
     fo(i, 0, n) ps.pb(ps.back() + a[i]);
@@ -618,6 +618,7 @@ class Solution {
       int r = lower_bound(all(cpy), cur - x) - cpy.begin();
       if (l == m || r == 0) return 0;
       r--;
+      if (l > r) return 0;
       // range [l, r] of cpy represent valid prev(s)
       return sum(r + 1) - sum(l);
     };
@@ -625,12 +626,10 @@ class Solution {
     i64 invalid = 0;
 
     fo(i, 0, n + 1) {
-      // count exact prev occurences only for k=0
-      if (k == 0) invalid += sum(id[ps[i]]) - sum(id[ps[i]] - 1);
-      else invalid += cnt(ps[i]);
+      invalid += cnt(ps[i]);
       update(id[ps[i]]);
     }
 
-    return (i64)n * (n + 1) / 2 - invalid;
+    return T - invalid;
   }
 };
