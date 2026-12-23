@@ -589,11 +589,9 @@ void solve() {
     for (; i > 0; i -= i & -i) smin(r, FT[i]);
     return r;
   };
-
   auto ft_pos = [&] (i64 s) -> int {
     return m - (lower_bound(all(id), s) - id.begin());
   };
-
   auto get_rest = [&] (i64 s) -> i64 {
     return query(ft_pos(s));
   };
