@@ -549,5 +549,21 @@ void precomp() {
 }
 
 void solve() {
+  int n, k; string s; cin >> n >> k >> s;
 
+  int last_l = -1;
+  fr(i, n - 1, 0) if (s[i] == 'l') { last_l = i; break; }
+
+  int res = 0;
+
+  // consider 'w' at i
+  for (int i = 1, c = s[0] == 'o'; i < n - 1; c += s[i] == 'o', i++) {
+    int rem = k - (s[i] != 'w') - (last_l <= i);
+    if (rem >= 0) {
+      int o = c + min<int>(rem, i - c);
+      if (o > 0) smax(res, o + 2);
+    }
+  }
+
+  cout << res << endl;
 }
