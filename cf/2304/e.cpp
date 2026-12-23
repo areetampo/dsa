@@ -373,11 +373,26 @@ template <class T> ostream& operator<<(ostream& os, const vector<T>& v) {
   return os;
 }
 
-template <class T = i64> vector<T> iv(i64 n) { vector<T> v(n); cin >> v; return v; }
-template <class T = i64> vector<vector<T>> im(i64 n, i64 m) { vector<vector<T>> v(n); for (auto& r : v) r = iv<T>(m); return v; }
-template <class T = i64, class S = i64> vector<pair<T, S>> ip(i64 n) { vector<pair<T, S>> v(n); cin >> v; return v; }
-vvi ig(i64 n, i64 m, bool undirected = true) {
-  vvi adj(n + 1);
+template <class T = i64> vector<T> iv(i64 n, bool one = false) {
+  vector<T> v(n + one);
+  for (i64 i = one; i < n + one; i++) cin >> v[i];
+  return v;
+}
+
+template <class T = i64> vector<vector<T>> im(i64 n, i64 m, bool one = false) {
+  vector<vector<T>> v(n + one);
+  fo(i, one, n + one) v[i] = iv<T>(m, one);
+  return v;
+}
+
+template <class T = i64, class S = i64> vector<pair<T, S>> ip(i64 n, bool one = false) {
+  vector<pair<T, S>> v(n + one);
+  fo(i, one, n + one) cin >> v[i];
+  return v;
+}
+
+vvi ig(i64 n, i64 m, bool undirected = true, bool one = true) {
+  vvi adj(n + one);
   fo(i, 0, m) {
     i64 u, v; cin >> u >> v;
     adj[u].pb(v);
@@ -549,5 +564,27 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n, 1); // 1-indexing
 
+  vi K(n + 1, INF), S(n + 1, INF);
+  // K[i]: the first i seats are filled and student i stayed, so the last height is a[i].
+  // S[i] : the first i seats are filled and (i-1, i) swapped, so the last height is a[i-1].
+
+  // transitions:
+  // K[i] = min(K[i-1] + abs(a[i] - a[i-1]), S[i-1] + abs(a[i] - a[i-2]))
+  // S[i] = abs(a[i] - a[i-1]) + min(K[i-2] + abs(a[i] - a[i-2]), S[i-2] + abs(a[i] - a[i-3]))
+
+  K[1] = 0;
+  K[2] = S[2] = llabs(a[2] - a[1]);
+
+  for (int i = 3; i <= n; i++) {
+    K[i] = min(K[i - 1] + llabs(a[i] - a[i - 1]),
+      S[i - 1] + llabs(a[i] - a[i - 2]));
+
+    S[i] = llabs(a[i] - a[i - 1]) +
+      min(K[i - 2] + llabs(a[i] - a[i - 2]),
+        S[i - 2] + llabs(a[i] - a[i - 3]));
+  }
+
+  cout << min(K[n], S[n]) << endl;
 }

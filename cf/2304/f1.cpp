@@ -549,5 +549,7 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vpi a = ip(n);
 
+  
 }

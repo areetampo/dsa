@@ -1,7 +1,1 @@
-C:\Iris\dsa\cf\2304\b.cpp: In function 'void solve()':
-C:\Iris\dsa\cf\2304\b.cpp:563:20: error: expected ';' before '}' token
-  563 |   cout << l << endl
-      |                    ^
-      |                    ;
-  564 | }
-      | ~                   
+Error: 'C:\Iris\dsa\dbg\1.txt' is not a .cpp file.
