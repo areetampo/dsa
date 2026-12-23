@@ -549,7 +549,66 @@ void precomp() {
 }
 
 void solve() {
-  int n; cin >> n; vpi a = ip(n);
+  int n; cin >> n;
+  vi x(n), h(n), S(n);
+  fo(i, 0, n) {
+    cin >> x[i] >> h[i];
+    S[i] = x[i] + h[i];
+  }
 
-  
+  // first tree always reachable
+  // for a tree j to be reachable, a prev tree i must exist so:
+  // xj + hj <= xi + hi, rests used = rests until tree i
+  // xj + hj <= xi + hi + 1, rests used = rests until tree i + 1
+  // say s = x+h, r = rests
+  // info needed: s,r
+  // for a s we always needed min r
+  // trav left to right on trees starting from second tree
+  // we need to know prev s and r for them
+  // compress all s: fenwick tree can give min rest in [s:]
+  // compute both cases: prev tree rest used,not used since any give min rest
+  // eg: s = 4, r = 1 and s = 5 r = 5
+  // looking for s >= 5 we find rest 5 but there was another tree with s = 4
+  // which we found looking for xj + hj - 1 <= prev s whose rests = 1 and we add 1
+  // since this condition requires using rest on a past tree giving total 2 rests < 5 rests
+  // fenwick tree when used for min/max:
+  // all updates are monotonic: vals only reduce/inc which happens in our case since we keep min rests for any s
+  // query is [1..s] but we need [s:] so we just map the compressed indices in reverse
+
+  vi id(S);
+  sort(all(id));
+  id.erase(unique(all(id)), id.end());
+
+  int m = sz(id);
+  vi FT(m + 1, INF);
+  auto update = [&] (int i, i64 val) -> void {
+    for (; i <= m; i += i & -i) smin(FT[i], val);
+  };
+  auto query = [&] (int i) -> i64 {
+    i64 r = INF;
+    for (; i > 0; i -= i & -i) smin(r, FT[i]);
+    return r;
+  };
+
+  auto ft_pos = [&] (i64 s) -> int {
+    return m - (lower_bound(all(id), s) - id.begin());
+  };
+
+  auto get_rest = [&] (i64 s) -> i64 {
+    return query(ft_pos(s));
+  };
+
+  // first tree reachable with 0 rest
+  update(ft_pos(S[0]), 0);
+  fo(i, 1, n) {
+    // min(dont use rest on a prev tree, use)
+    i64 rest = min(get_rest(S[i]), get_rest(S[i] - 1) + 1);
+
+    // only update if this tree reachable
+    if (rest < INF) update(ft_pos(S[i]), rest);
+
+    if (i == n - 1) {
+      cout << (rest < INF ? rest : -1) << endl;
+    }
+  }
 }
