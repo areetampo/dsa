@@ -1,1 +1,2 @@
-Error: 'C:\Iris\dsa\dbg\1.txt' is not a .cpp file.
+C:\Iris\dsa\lc\2967-minimum-cost-to-make-array-equalindromic.cpp:646: error: unterminated #if
+  646 | #if LC_LOCAL

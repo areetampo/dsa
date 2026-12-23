@@ -1,4 +1,11 @@
 #define DEBUG_MODE 1
+
+// LC_LOCAL is set on your Windows PC (or with -DLOCAL), never on LeetCode's Linux judge
+#if defined(_WIN32) || defined(LOCAL) || defined(__INTELLISENSE__)
+#define LC_LOCAL 1
+#else
+#define LC_LOCAL 0
+#endif
 #if !DEBUG_MODE
 #define NDEBUG
 #endif
@@ -144,9 +151,14 @@ template <class T> void print_fp(T x, int precision = 15) {
 #define allr(x) (x).rbegin(), (x).rend()
 
 /********************************************************/
-/* Debug (stdout, compiled out if DEBUG_MODE is 0)      */
+/* Debug (compiled out if DEBUG_MODE is 0)      */
 /********************************************************/
-#define DOUT cout // stream the debug prints go to: cerr/cout
+// debug stream: cerr locally (everything goes to dbg/1.txt), cout on LeetCode so it shows in the Stdout box
+#if LC_LOCAL
+#define DOUT cerr
+#else
+#define DOUT cout
+#endif
 // dbg(a, b) prints "a = .., b = .." for pretty much anything: containers, pairs, tuples, nested stuff, enums, optional
 // a pointer prints what it points to (&5, null for nullptr) but only one level deep: any pointer inside that is just "ptr"
 // so a list/tree node prints as {val = 5, left = ptr, right = null} instead of dumping everything behind it
@@ -156,7 +168,7 @@ template <class T> void print_fp(T x, int precision = 15) {
 // stack, queue, deque, pq all print left to right starting from the end you take from (top / front)
 // assert_eq(x, y) aborts and shows both values when they differ, for checking against a brute force
 // sl / bl print a short / long dashed line
-#if DEBUG_MODE
+#if DEBUG_MODE || LC_LOCAL
 #define DBG_FIELDS(...) auto _dbg_fields() const { return make_pair(string(#__VA_ARGS__), tie(__VA_ARGS__)); }
 template <class T> struct is_pair : false_type {};
 template <class A, class B> struct is_pair<pair<A, B>> : true_type {};
@@ -344,6 +356,11 @@ template <class... A> void _dbgf_impl(const vector<string>& names, const A&... a
   size_t i = 0;
   ((DOUT << names[i++] << " = ", _whole(a), DOUT << (i < sizeof...(A) ? ", " : "\n")), ...);
 }
+#else
+#define DBG_FIELDS(...)
+#endif
+
+#if DEBUG_MODE
 #define dbg(...) do { auto _n = _dbg_split(#__VA_ARGS__); _dbg_impl(_n, __VA_ARGS__); } while (0)
 #define dbgf(...) do { auto _n = _dbg_split(#__VA_ARGS__); _dbgf_impl(_n, __VA_ARGS__); } while (0)
 #define assert_eq(a, b) do { auto _x = (a); auto _y = (b); if (!(_x == _y)) { \
@@ -352,7 +369,6 @@ inline void dsep(int n = 40) { DOUT << string(n, '-') << "\n"; }
 #define sl dsep(20)
 #define bl dsep(40)
 #else
-#define DBG_FIELDS(...)
 #define dbg(...) ((void)0)
 #define dbgf(...) ((void)0)
 #define assert_eq(a, b) ((void)0)
@@ -364,7 +380,7 @@ inline void dsep(int = 40) {}
 /********************************************************/
 /* ListNode / TreeNode                                  */
 /********************************************************/
-#if defined(LOCAL) || defined(__INTELLISENSE__)
+#if LC_LOCAL
 struct ListNode {
   int val;
   ListNode* next;
@@ -566,6 +582,8 @@ template <u64 M> struct ModInt64 {
 using M18 = ModInt64<1'000'000'000'000'000'009ULL>;
 
 /********************************************************/
+/* Solution                                             */
+/********************************************************/
 
 
 
@@ -577,8 +595,6 @@ const bool _init = [] () {
 
   return true;
 }();
-
-/********************************************************/
 
 class Solution {
   public:
@@ -623,3 +639,53 @@ class Solution {
     return res;
   }
 };
+
+/********************************************************/
+/* Local tests (LeetCode never compiles this part)      */
+/********************************************************/
+#if LC_LOCAL
+constexpr int null = INT_MIN; // for trees: buildTree<TreeNode>({1, null, 2})
+
+template <class T> string _str(const T& x) {
+  ostringstream os;
+  auto* old = DOUT.rdbuf(os.rdbuf());
+  _whole(x);
+  DOUT.rdbuf(old);
+  return os.str();
+}
+template <class T> void show(const T& got) { cout << _str(got) << '\n'; }
+// check(got, expected): works for numbers, strings, vectors, linked lists and trees
+int _test_id = 0;
+template <class T> void check(const T& got, const type_identity_t<T>& want) {
+  int id = ++_test_id;
+  bool ok;
+  if constexpr (is_floating_point_v<T>) ok = fabs(got - want) <= 1e-5 * max<T>(1, fabs(want));
+  else ok = _str(got) == _str(want);
+  cout << "Test " << id << (ok ? ": PASS" : ": FAIL") << "  got " << _str(got);
+  if (!ok) cout << "  expected " << _str(want);
+  cout << '\n';
+}
+
+int main() {
+  cout << unitbuf; // keeps output visible even if the program crashes
+  filesystem::create_directories("dbg");
+  static auto* log_file = new ofstream("dbg/1.txt"); // never deleted: cerr uses it until exit
+  cerr.rdbuf(log_file->rdbuf());
+  cout.rdbuf(log_file->rdbuf()); // results and show() go to the same file
+  Solution sol;
+#if DEBUG_MODE
+  auto begin = chrono::steady_clock::now();
+#endif
+
+  // write your tests here, one { } block each
+  {
+    vector<int> a(1e5, 999995000);
+    check(sol.minimumCost(a), 499900000);
+  }
+
+#if DEBUG_MODE
+  auto end = chrono::steady_clock::now();
+  cerr << "time: " << chrono::duration_cast<chrono::milliseconds>(end - begin).count() << " ms\n";
+#endif
+}
+#endif

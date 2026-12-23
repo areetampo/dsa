@@ -31,12 +31,15 @@ if os.path.exists(cpp_path):
     print(f"File already exists: {cpp_path}")
     exit()
 
-# Copy template.cpp (assumed to be in current directory)
-if not os.path.exists("template.cpp"):
-    print("Error: template.cpp not found in current directory.")
+# lc/... uses lc_template.cpp, everything else uses template.cpp (both in the current directory)
+top_folder = os.path.normpath(folder).replace("\\", "/").split("/")[0].lower()
+template = "lc_template.cpp" if top_folder == "lc" else "template.cpp"
+
+if not os.path.exists(template):
+    print(f"Error: {template} not found in current directory.")
     exit()
 
-shutil.copy("template.cpp", cpp_path)
+shutil.copy(template, cpp_path)
 
 # (Optional) Keep the original behavior of creating a tests folder in current directory
 os.makedirs("tests", exist_ok=True)
