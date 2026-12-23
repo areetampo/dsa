@@ -600,42 +600,38 @@ class Solution {
   public:
   long long minimumCost(vector<int>& a) {
     int n = sz(a);
+    sort(all(a));
 
-    auto palindrome = [&] (int x)->bool {
-      int r = 0;
-      frx(xc, x, 1, xc / 10) {
-        r = r * 10 + xc % 10;
-      }
-      return r == x;
+    i64 k = a[n / 2]; // median
+    string s = to_string(k);
+    int m = sz(s), half = (m + 1) / 2;
+
+    i64 h = stoll(s.substr(0, half));
+
+    auto make = [&] (i64 h)-> i64 {
+      string t = to_string(h), r = t;
+      // handles not duplicating middle if m odd
+      fr(i, m / 2 - 1, 0) r += t[i];
+      return stoll(r);
     };
 
-    sort(all(a));
-    int k = a[n / 2];
+    i64 p = power(10, m);
+
+    // closest palindromes to median
+    vi cand = {
+      p / 10 - 1, // largest with one digit less
+      p + 1,      // largest with one digit more
+      make(h),    // mirror left half
+      make(h + 1),// mirror left half + 1
+      make(h - 1) // mirror left half - 1
+    };
 
     i64 res = INF;
-
-    fo(i, 0, k + 1) {
-      if (palindrome(k - i)) {
-        i64 x = 0;
-        trav(j, a) {
-          x += abs(j - (k - i));
-        }
-        smin(res, x);
-        break;
-      }
+    trav(x, cand) {
+      i64 cost = 0;
+      trav(v, a) cost += abs(v - x);
+      smin(res, cost);
     }
-
-    fo(i, 1, k + 1) {
-      if (palindrome(k + i)) {
-        i64 x = 0;
-        trav(j, a) {
-          x += abs(j - (k + i));
-        }
-        smin(res, x);
-        break;
-      }
-    }
-
     return res;
   }
 };
