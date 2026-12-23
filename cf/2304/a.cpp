@@ -549,5 +549,12 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  i64 res = max(a[0], a[n - 1]) - 1;
+  fo(i, 1, n - 1) {
+    smax(res, a[i] - 2);
+  }
+
+  cout << res << endl;
 }
