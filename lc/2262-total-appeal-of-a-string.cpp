@@ -526,7 +526,7 @@ static const int _fast_io = [] () {
   // swap_mod();
 
   return 0;
-  }();
+}();
 
 /********************************************************/
 
@@ -534,6 +534,16 @@ class Solution {
   public:
   long long appealSum(string s) {
     i64 r = 0, cur = 0;
+
+    // cur = distinct cnt of substrs ending at index i (s[j..i] 0 <= j <= i)
+    // res += cur for each end index i
+    // arriving at index i, cur = sum of distinct cnt of substrs ending at i-1
+    // say the distinct cnts are 1 1 2 3 3 4
+    // when s[i] is included, all substrs ending at s[i-1] extended by 1 char
+    // but how many cnts does s[i] contribute to?
+    // say p is the previous occurence of s[i]
+    // substrs s[j..i] (p < j <= i) will have +1 (total inc i-p) in their distinct cnts
+    // substrs s[j..i] (0 <= j <= p) distinct cnts remain same as they have already seen s[i]
 
     vi prev(26, -1);
     fo(i, 0, sz(s)) {
