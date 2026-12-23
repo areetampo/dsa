@@ -549,5 +549,17 @@ void precomp() {
 }
 
 void solve() {
+  i64 n, s; cin >> n >> s;
 
+  if (n * (n + 1) / 2 > s) { cout << -1 << endl; return; }
+
+  i64 q = s / n, r = s % n;
+  vi a(n, q);
+  fill(a.rbegin(), a.rbegin() + r, q + 1);
+  for (int i = n / 2 - 1, c = 1; i >= 0; i--, c++) {
+    a[i] -= c, a[n - 1 - i] += c;
+  }
+
+  trav(i, a) cout << i << " ";
+  cout << endl;
 }

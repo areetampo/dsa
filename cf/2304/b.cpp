@@ -549,5 +549,16 @@ void precomp() {
 }
 
 void solve() {
+  string s; cin >> s;
+  int n = sz(s);
 
+  if (s.back() == 'L') { cout << -1 << endl; return; }
+
+  i64 l = 1;
+  fr(i, n - 1, 0) {
+    if (s[i] == 'S') l = l + (l + 1);
+    else l = l + 1;
+  }
+
+  cout << l << endl;
 }
