@@ -553,11 +553,18 @@ void solve() {
 
   if (n * (n + 1) / 2 > s) { cout << -1 << endl; return; }
 
-  i64 q = s / n, r = s % n;
-  vi a(n, q);
-  fill(a.rbegin(), a.rbegin() + r, q + 1);
-  for (int i = n / 2 - 1, c = 1; i >= 0; i--, c++) {
-    a[i] -= c, a[n - 1 - i] += c;
+  i64 lo = 1, hi = s;
+  while (lo <= hi) {
+    i64 x = lo + (hi - lo) / 2;
+    if ((x + n - 1) * (x + n) - x * (x - 1) <= s * 2) lo = x + 1;
+    else hi = x - 1;
+  }
+  i64 x = hi;
+  vi a(n); iota(all(a), x);
+  i64 t = (x + n - 1) * (x + n) / 2 - x * (x - 1) / 2;
+  i64 r = s - t; // <= n
+  for (int i = n - 1; r > 0; i--, r--) {
+    a[i]++;
   }
 
   trav(i, a) cout << i << " ";
