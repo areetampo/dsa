@@ -373,11 +373,26 @@ template <class T> ostream& operator<<(ostream& os, const vector<T>& v) {
   return os;
 }
 
-template <class T = i64> vector<T> iv(i64 n) { vector<T> v(n); cin >> v; return v; }
-template <class T = i64> vector<vector<T>> im(i64 n, i64 m) { vector<vector<T>> v(n); for (auto& r : v) r = iv<T>(m); return v; }
-template <class T = i64, class S = i64> vector<pair<T, S>> ip(i64 n) { vector<pair<T, S>> v(n); cin >> v; return v; }
-vvi ig(i64 n, i64 m, bool undirected = true) {
-  vvi adj(n + 1);
+template <class T = i64> vector<T> iv(i64 n, bool one = false) {
+  vector<T> v(n + one);
+  for (i64 i = one; i < n + one; i++) cin >> v[i];
+  return v;
+}
+
+template <class T = i64> vector<vector<T>> im(i64 n, i64 m, bool one = false) {
+  vector<vector<T>> v(n + one);
+  fo(i, one, n + one) v[i] = iv<T>(m, one);
+  return v;
+}
+
+template <class T = i64, class S = i64> vector<pair<T, S>> ip(i64 n, bool one = false) {
+  vector<pair<T, S>> v(n + one);
+  fo(i, one, n + one) cin >> v[i];
+  return v;
+}
+
+vvi ig(i64 n, i64 m, bool undirected = true, bool one = true) {
+  vvi adj(n + one);
   fo(i, 0, m) {
     i64 u, v; cin >> u >> v;
     adj[u].pb(v);
