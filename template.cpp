@@ -376,7 +376,7 @@ template <class T> ostream& operator<<(ostream& os, const vector<T>& v) {
 
 template <class T = i64> vector<T> iv(i64 n, bool one = false) {
   vector<T> v(n + one);
-  for (i64 i = one; i < n + one; i++) cin >> v[i];
+  fo(i, one, n + one) cin >> v[i];
   return v;
 }
 
