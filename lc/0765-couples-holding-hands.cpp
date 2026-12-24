@@ -599,7 +599,7 @@ const bool _init = [] () {
 class Solution {
   public:
   int minSwapsCouples(vector<int>& a) {
-    int n = sz(a), couples = n / 2;
+    int n = sz(a), c = n / 2;
 
     // consider each couple belongs a block = a[i] / 2
     // 1st couple = 0,1 belong to 0/2 = 1/2 = 0th block
@@ -611,8 +611,9 @@ class Solution {
     // note a couple in their correct block is a cycle of length 1
     // res = sum(sz(cycle[x]) - 1)
     // requires cycle.len - 1 swaps to put all couples in their correct blocks
+    // use groups as n,n+1,.. instead of 0,1.. so theres no clashes with actual people values 0..n-1
 
-    vi par(n), rank(n, 1);
+    vi par(n + c), rank(n + c, 1);
 
     auto get_par = [&] (int x) -> int {
       while (x != par[x]) {
@@ -622,26 +623,30 @@ class Solution {
       return x;
     };
     auto merge = [&] (int x, int y) -> void {
+      dbg(x, y, par[x], par[y]);
       x = get_par(x), y = get_par(y);
+      dbg(x, y, par[x], par[y]);
       if (x == y) return;
       if (rank[y] > rank[x]) swap(x, y);
       par[y] = x;
       rank[x] += rank[y];
     };
 
-    fo(i, 0, n) par[a[i]] = i / 2;
-    fo(i, 0, n, 2) {
-      merge(a[i], a[i + 1]);
-    }
+    fo(i, 0, n) par[a[i]] = n + (i / 2);
+    dbg(par);
+    fo(i, 0, n, 2) merge(i, i + 1);
+    dbg(par);
 
-    vi c(couples, 0);
-    fo(i, 0, n) {
-      c[get_par(a[i])]++;
-    }
-    dbg(c);
+    UMap<int, int> mp;
+    fo(i, 0, n) mp[get_par(a[i])]++;
+    dbg(mp);
 
     int res = 0;
-    trav(i, c) res += i / 2 - 1;
+    for (auto& [_, x] : mp) {
+      // total people in group = x
+      // blocks = cycle len = x / 2
+      res += x / 2 - 1;
+    }
 
     return res;
   }
