@@ -599,46 +599,66 @@ const bool _init = [] () {
 class Solution {
   public:
   int minSwapsCouples(vector<int>& a) {
+    // Total seats and total number of couples (also the number of couches).
     int n = sz(a), num_couples = n / 2;
 
-    // Disjoint Set Union (DSU) over couch indices [0, num_couples - 1].
-    // Each couch `c` initially holds two seats: indices `2*c` and `2*c + 1`.
-    vi parent(num_couples), comp_size(num_couples, 1);
-    iota(all(parent), 0);
-    int components = num_couples;
+    // Disjoint Set Union (DSU) operates over couch IDs [0, num_couples - 1].
+    // Each couch `c` is responsible for seats `2*c` and `2*c + 1`, and
+    // naturally hosts couple `c` (people `2*c` and `2*c + 1`).
+    vector<int> parent(num_couples);
+    iota(parent.begin(), parent.end(), 0); // Initially, every couch is its own root.
+    vector<int> comp_size(num_couples, 1);  // Number of couches in each component.
 
-    auto find = [&] (int x) -> int {
-      while (parent[x] != x) {
-        parent[x] = parent[parent[x]];
-        x = parent[x];
+    // Finds the representative (root) of `couch` with path halving.
+    auto find_root = [&] (int couch) -> int {
+      while (parent[couch] != couch) {
+        parent[couch] = parent[parent[couch]];
+        couch = parent[couch];
       }
-      return x;
-    };
-    auto unite = [&] (int a, int b) -> void {
-      a = find(a), b = find(b);
-      if (a == b) return;
-      if (comp_size[a] < comp_size[b]) swap(a, b);
-      parent[b] = a;
-      comp_size[a] += comp_size[b];
-      --components;
+      return couch;
     };
 
-    // Couple `k` consists of people `2*k` and `2*k + 1`.
-    // For each couch `c`, inspect the two people currently seated there.
-    // Their "home" couches are `person / 2`. Connecting those couches builds
-    // the dependency graph of couples sitting across different couches:
-    //   - If both people belong to couch `c`, no new edge is needed.
-    //   - If a cycle of `m` couches is formed, resolving all `m` couples
-    //     requires exactly `m - 1` swaps.
-    fo(couch, 0, num_couples) {
+    // Connects the components containing `couch_a` and `couch_b`.
+    auto unite_couches = [&] (int couch_a, int couch_b) -> void {
+      couch_a = find_root(couch_a);
+      couch_b = find_root(couch_b);
+      if (couch_a == couch_b) {
+        return; // Already in the same component (no new cycle edge).
+      }
+
+      if (comp_size[couch_a] < comp_size[couch_b]) {
+        swap(couch_a, couch_b);
+      }
+      parent[couch_b] = couch_a;
+      comp_size[couch_a] += comp_size[couch_b];
+    };
+
+    // Build the couch-dependency graph:
+    // For each physical couch `c`, look at the two people currently sitting there.
+    // A person's "home" couch is `person / 2`.
+    // - If both people belong to couch `c`, `person_a / 2 == person_b / 2 == c`,
+    //   so uniting produces a self-loop (no change).
+    // - If they belong to different home couches, uniting those couches links
+    //   their swap obligations into a single connected component.
+    for (int couch = 0; couch < num_couples; ++couch) {
       int person_a = a[2 * couch];
       int person_b = a[2 * couch + 1];
-      unite(person_a / 2, person_b / 2);
+      unite_couches(person_a / 2, person_b / 2);
     }
 
-    // Total swaps = sum over components of (component_size - 1)
-    //             = num_couples - components.
-    return num_couples - components;
+    // Explicitly compute total swaps by summing (component_size - 1) over roots.
+    // Why? Any connected component of `k` couches forms a permutation cycle of
+    // length `k` (with `k == 1` for an already-paired couch). Fixing a cycle
+    // of length `k` via adjacent/targeted swaps always takes `k - 1` swaps.
+    int swaps_needed = 0;
+    for (int couch = 0; couch < num_couples; ++couch) {
+      // Only component roots hold the valid total size in `comp_size`.
+      if (find_root(couch) == couch) {
+        swaps_needed += comp_size[couch] - 1;
+      }
+    }
+
+    return swaps_needed;
   }
 };
 
