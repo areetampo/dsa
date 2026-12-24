@@ -599,56 +599,46 @@ const bool _init = [] () {
 class Solution {
   public:
   int minSwapsCouples(vector<int>& a) {
-    int n = sz(a), c = n / 2;
+    int n = sz(a), num_couples = n / 2;
 
-    // consider each couple belongs a block = a[i] / 2
-    // 1st couple = 0,1 belong to 0/2 = 1/2 = 0th block
-    // 2nd couple = 2,3 belong to 2/2 = 3/2 = 1st block
-    // consider mismatched couples
-    // 0:[0,4] 1:[2,5] 2:[3,1]
-    // note: they dont need to be in a[i] / 2 block, just need to be side by side
-    // this group of blocks complete a cycle of length 3
-    // note a couple in their correct block is a cycle of length 1
-    // res = sum(sz(cycle[x]) - 1)
-    // requires cycle.len - 1 swaps to put all couples in their correct blocks
-    // use groups as n,n+1,.. instead of 0,1.. so theres no clashes with actual people values 0..n-1
+    // Disjoint Set Union (DSU) over couch indices [0, num_couples - 1].
+    // Each couch `c` initially holds two seats: indices `2*c` and `2*c + 1`.
+    vi parent(num_couples), comp_size(num_couples, 1);
+    iota(all(parent), 0);
+    int components = num_couples;
 
-    vi par(n + c), rank(n + c, 1);
-
-    auto get_par = [&] (int x) -> int {
-      while (x != par[x]) {
-        par[x] = par[par[x]];
-        x = par[x];
+    auto find = [&] (int x) -> int {
+      while (parent[x] != x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
       }
       return x;
     };
-    auto merge = [&] (int x, int y) -> void {
-      dbg(x, y, par[x], par[y]);
-      x = get_par(x), y = get_par(y);
-      dbg(x, y, par[x], par[y]);
-      if (x == y) return;
-      if (rank[y] > rank[x]) swap(x, y);
-      par[y] = x;
-      rank[x] += rank[y];
+    auto unite = [&] (int a, int b) -> void {
+      a = find(a), b = find(b);
+      if (a == b) return;
+      if (comp_size[a] < comp_size[b]) swap(a, b);
+      parent[b] = a;
+      comp_size[a] += comp_size[b];
+      --components;
     };
 
-    fo(i, 0, n) par[a[i]] = n + (i / 2);
-    dbg(par);
-    fo(i, 0, n, 2) merge(i, i + 1);
-    dbg(par);
-
-    UMap<int, int> mp;
-    fo(i, 0, n) mp[get_par(a[i])]++;
-    dbg(mp);
-
-    int res = 0;
-    for (auto& [_, x] : mp) {
-      // total people in group = x
-      // blocks = cycle len = x / 2
-      res += x / 2 - 1;
+    // Couple `k` consists of people `2*k` and `2*k + 1`.
+    // For each couch `c`, inspect the two people currently seated there.
+    // Their "home" couches are `person / 2`. Connecting those couches builds
+    // the dependency graph of couples sitting across different couches:
+    //   - If both people belong to couch `c`, no new edge is needed.
+    //   - If a cycle of `m` couches is formed, resolving all `m` couples
+    //     requires exactly `m - 1` swaps.
+    fo(couch, 0, num_couples) {
+      int person_a = a[2 * couch];
+      int person_b = a[2 * couch + 1];
+      unite(person_a / 2, person_b / 2);
     }
 
-    return res;
+    // Total swaps = sum over components of (component_size - 1)
+    //             = num_couples - components.
+    return num_couples - components;
   }
 };
 
