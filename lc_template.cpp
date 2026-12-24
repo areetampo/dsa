@@ -86,6 +86,7 @@ template <class K> using Set = set<K>;
 template <class K> using MSet = multiset<K>;
 template <class T> using PQ = priority_queue<T>;
 template <class T> using PQG = priority_queue<T, vector<T>, greater<T>>;
+template <class T, class Comp> using PQC = priority_queue<T, vector<T>, Comp>;
 // order statistics set. OST<i64> s; s.insert(x); s.find_by_order(k) -> iterator to k-th smallest (0-indexed)
 // s.order_of_key(x) -> count of elements < x. No duplicates: insert pair{x, unique_id} for multiset behaviour
 template <class T> using OST = tree<T, null_type, less<T>, rb_tree_tag, tree_order_statistics_node_update>;

@@ -634,10 +634,16 @@ class Solution {
       merge(a[i], a[i + 1]);
     }
 
-    vvi c(couples);
+    vi c(couples, 0);
     fo(i, 0, n) {
-      c[get_par(i)]
+      c[get_par(a[i])]++;
     }
+    dbg(c);
+
+    int res = 0;
+    trav(i, c) res += i / 2 - 1;
+
+    return res;
   }
 };
 
