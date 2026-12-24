@@ -565,5 +565,28 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n;
+  vector<pair<char, int>> a;
+  fo(i, 0, n) {
+    char c; cin >> c;
+    a.pb({ c, 0 });
+    if (c == 'T') {
+      i64 x; cin >> x;
+      a.back().ss = x;
+    }
+  }
 
+  map<pii, i64> seen;
+  seen[{0, 0}] = 1;
+
+  i64 res = 0;
+  i64 sum = 0, s_parity = 0;
+
+  for (auto& [c, x] : a) {
+    if (c == 'S') s_parity ^= 1;
+    else sum += s_parity ? -x : x;
+    res += seen[{sum, s_parity}]++;
+  }
+
+  cout << res << endl;
 }
