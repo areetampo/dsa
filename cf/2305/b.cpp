@@ -568,5 +568,18 @@ void solve() {
   int n, m; cin >> n >> m;
   vs a = iv<string>(n);
 
-  
+  sort(all(a));
+
+  bool ok = true;
+  fo(i, 1, n) {
+    fo(j, 0, m) {
+      if (a[i][j] == '#' && a[i - 1][j] == '.') {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) break;
+  }
+
+  yn(ok);
 }
