@@ -567,5 +567,25 @@ void precomp() {
 void solve() {
   int n; cin >> n; vi a = iv(n);
 
-  
+  map<int, i64> freq;
+  trav(v, a) freq[v]++;
+
+  i64 ops = 0;
+  while (!freq.empty()) {
+    auto it = freq.begin();
+    auto [v, f] = *it;
+
+    if (v >= (1 << 30)) break;
+    freq.erase(it);
+
+    ops += max(0ll, f - 1);
+    if (f > 1) freq[v + (v & -v)] += f - 1;
+  }
+
+  if (freq.size()) {
+    i64 f = freq.begin()->ss;
+    ops += f * (f - 1) / 2;
+  }
+
+  cout << ops << endl;
 }
