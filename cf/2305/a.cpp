@@ -565,5 +565,14 @@ void precomp() {
 }
 
 void solve() {
-  
+  int a, d, l, r, k; cin >> a >> d >> l >> r >> k;
+
+  i64 cur = a;
+  while (k > 1) {
+    if (l <= cur && cur <= r) cur = r + 1;
+    cur += d;
+    k--;
+  }
+  if (l <= cur && cur <= r) cur = r + 1;
+  cout << cur << endl;
 }
