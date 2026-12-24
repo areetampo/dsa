@@ -603,15 +603,22 @@ class Solution {
 
     // a[i] uses full integer range
     // assume 1-indexed
-    // -ves are useless
-    // 1st traversal: mark -ves 0
-    // 2nd traversal: consider all non zero a[i] as index and mark a[a[i]] -ve
-    //                this preserves its value without overwriting
-    // 3rd traversal: first index that is non 0 is the res
+    // -ves/0 are useless
+    // 1st traversal: mark -ves/0 n + 1 so they never mark a index
+    // 2nd traversal: consider all a[i] as index if <= n and mark a[a[i]] -ve
+    //                this preserves its abs() value without overwriting
+    // can merge 1st,2nd traversal
+    // 3rd traversal: first index that holds a +ve value is the res
 
+    trav(i, a) if (i <= 0) i = n + 1;
     fo(i, 0, n) {
-      if (a[i] > 0) a[a[i] - 1] = 0;
+      int idx = abs(a[i]) - 1;
+      if (idx < n && a[idx] > 0) a[idx] = -a[idx];
     }
+    fo(i, 0, n) {
+      if (a[i] > 0) return i + 1;
+    }
+    return n + 1;
   }
 };
 
