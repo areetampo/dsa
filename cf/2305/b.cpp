@@ -569,6 +569,7 @@ void solve() {
   vs a = iv<string>(n);
 
   sort(all(a));
+  dbg(a);
 
   bool ok = true;
   fo(i, 1, n) {

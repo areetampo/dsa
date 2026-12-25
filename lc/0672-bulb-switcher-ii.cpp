@@ -606,8 +606,27 @@ class Solution {
     // all 4 buttons are either pressed odd or even number of times
     // 2*2*2*2 = 8 but some overlapping eg:
     // 1 e, 2 o, 3 o, 4 o/e == 1 o, 2 e, 3 e, 4 o/e
+
     // also sum of odd parities <= presses since there has to be enough presses available
+    // + presses,odd's cnt same parity so remaining switches can be used in pair to cancel out
     // dependancy also of n, eg n = 1 : only 2 states
+
+    vb v(n, true);
+    USet<vb> s;
+    int total = 1 << 4;
+
+    fo(mask, 0, total) {
+      int used = popcount(mask);
+      if (used > presses || used % 2 != presses % 2) continue;
+      vb t(v);
+      if (mask & 1) fo(i, 0, n) t[i] = !t[i];
+      if (mask & 2) fo(i, 1, n, 2) t[i] = !t[i];
+      if (mask & 4) fo(i, 0, n, 2) t[i] = !t[i];
+      if (mask & 8) fo(i, 0, n, 3) t[i] = !t[i];
+      s.insert(t);
+    }
+
+    return sz(s);
   }
 };
 
