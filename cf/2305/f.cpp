@@ -567,20 +567,5 @@ void precomp() {
 void solve() {
   int n; cin >> n; vi a = iv(n);
 
-  PQG<pii> pq;
-  vi dp(n + 1, 0);
-
-  fo(j, 1, n + 1) {
-    i64 x = a[j - 1];
-
-    if (x <= n) pq.push({ x, j + x - 1 });
-    while (!pq.empty() && pq.top().second < j) pq.pop();
-
-    dp[j] = dp[j - 1];
-    if (!pq.empty() && pq.top().ff <= j) {
-      smax(dp[j], dp[j - pq.top().first] + 1);
-    }
-  }
-
-  cout << dp[n] << endl;
+  
 }
