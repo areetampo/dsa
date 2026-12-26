@@ -565,5 +565,17 @@ void precomp() {
 }
 
 void solve() {
+  int n; string s; cin >> n >> s;
 
+  int r = 0, red = 0;
+  fo(i, 0, n) {
+    if (s[i] == 'B') {
+      r += red / 2;
+      red = 0;
+      r++;
+    } else red++;
+  }
+  r += red / 2;
+
+  cout << r << endl;
 }
