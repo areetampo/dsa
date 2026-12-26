@@ -71,20 +71,30 @@ except ImportError:
 
 
 def http_json(url, payload=None, cookies=None, headers=None):
-    """GET (no payload) or POST (payload) and return parsed JSON."""
     hdrs = dict(HEADERS)
+    if payload is not None:
+        hdrs["Origin"] = "https://leetcode.com"
+    else:
+        hdrs.pop("Content-Type", None)
     if headers:
         hdrs.update(headers)
 
     if cffi_requests is not None:
-        kw = {"headers": hdrs, "impersonate": "chrome", "timeout": 60}
+        session = cffi_requests.Session(impersonate="chrome")
         if cookies:
-            kw["cookies"] = cookies
-        if payload is None:
-            r = cffi_requests.get(url, **kw)
-        else:
-            r = cffi_requests.post(url, json=payload, **kw)
-        r.raise_for_status()
+            session.cookies.update(cookies)
+        session.get(
+            "https://leetcode.com/",
+            headers={"User-Agent": hdrs["User-Agent"]},
+            timeout=30,
+        )
+        r = (
+            session.get(url, headers=hdrs, timeout=60)
+            if payload is None
+            else session.post(url, json=payload, headers=hdrs, timeout=60)
+        )
+        if r.status_code >= 400:
+            raise RuntimeError(f"HTTP {r.status_code} from {url}: {r.text[:300]}")
         return r.json()
 
     if cookies:
