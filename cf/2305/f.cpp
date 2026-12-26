@@ -567,5 +567,54 @@ void precomp() {
 void solve() {
   int n; cin >> n; vi a = iv(n);
 
-  
+  // max count of disjoint subarrs so each has atleast 1 el the size of subarr
+  // sweep right, for index r, look back for a index k so:
+  // ... index r-a[k] | ... k ... r
+  // a[k] is the group leader for group r-a[k]+1..r
+  // dp[r] = max(dp[r-1], dp[r-a[k]] + 1) = max groups ending at r
+  // 1-index dp: 0 <= r-a[k] < k <= r
+  // condition 1: k <= r always true since sweeping right
+  // condition 2: r < a[k] + k:
+  // precomp all (a[k] + k) and compress and keep in reversed min fenwick tree
+  // reversed because need to query range (a[k] + k:]
+  // reversed gives query answer [1:a[k] + k)
+  // but whats the answer?
+  // condition 3: 0 <= r-a[k]: r >= a[k]
+  // in the fenwick tree at the appropraite a[k]+k: keep a[k]
+  // ince dp[] is built non dec, its optimal to choose dp[r-a[k]] where
+  // r-a[k] max or a[k] min hence min fenwick tree
+
+  vi s;
+  fo(k, 0, n) s.pb(a[k] + k);
+  sort(all(s));
+  s.erase(unique(all(s)), s.end());
+  int m = sz(s);
+  UMap<i64, int> id;
+  fo(i, 0, m) id[s[i]] = i;
+
+  vi ft(m + 1, INF);
+  auto ft_pos = [&] (i64 x) -> int {
+    return m - id[x];
+  };
+  auto update = [&] (i64 x, int i) -> void {
+    for (; i <= m; i += i & -i) smin(ft[i], x);
+  };
+  auto query = [&] (int i) -> i64 {
+    i64 r = INF;
+    for (; i > 0; i -= i & -i) smin(r, ft[i]);
+    return r;
+  };
+
+  vi dp(n + 1, 0);
+  fo(r, 1, n + 1) {
+    int k = r - 1;
+    update(a[k], ft_pos(a[k] + k));
+
+    dp[r] = dp[r - 1];
+    int pos = lower_bound(all(s), r) - s.begin();
+    i64 t = query(m - pos);
+    if (t <= r) smax(dp[r], dp[r - t] + 1);
+  }
+
+  cout << dp[n] << endl;
 }
