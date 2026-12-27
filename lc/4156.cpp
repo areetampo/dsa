@@ -600,7 +600,55 @@ const bool _init = [] () {
 class Solution {
   public:
   vector<long long> countSubarrays(vector<int>& a, vector<vector<int>>& queries) {
+    int n = sz(a), q = sz(queries);
+    vvi q_right_end(n);
+    fo(i, 0, q) q_right_end[queries[i][1]].pb(i);
 
+    struct Data { int g, a, cnt; };
+    vector<Data> cur, nxt;
+    vector<long long> res(q);
+
+    vi ft1(n + 2, 0), ft2(n + 2, 0);
+    auto update = [&] (int i, i64 v, i64 w) ->void {
+      for (; i <= n; i += i & -i) ft1[i] += v, ft2[i] += w;
+    };
+    auto add = [&] (int l, int r) ->void {
+      update(l, 1, l - 1);
+      update(r + 1, -1, -r);
+    };
+    auto prefix = [&] (int x) ->i64 {
+      i64 s1 = 0, s2 = 0;
+      for (int i = x; i > 0; i -= i & -i) s1 += ft1[i], s2 += ft2[i];
+      return s1 * x - s2;
+    };
+
+    fo(r, 0, n) {
+      int x = a[r];
+      nxt.clear();
+
+      auto push = [&] (int g, int a, int cnt) {
+        if (!nxt.empty() && nxt.back().g == g && nxt.back().a == a)
+          nxt.back().cnt += cnt;
+        else
+          nxt.pb({ g, a, cnt });
+      };
+
+      trav(p, cur) push(gcd(p.g, x), p.a & x, p.cnt);
+      push(x, x, 1);
+      cur.swap(nxt);
+
+      int start = 1;
+      trav(p, cur) {
+        if (p.g == p.a) add(start, start + p.cnt - 1);
+        start += p.cnt;
+      }
+
+      trav(i, q_right_end[r]) {
+        res[i] = prefix(r + 1) - prefix(queries[i][0]);
+      }
+    }
+
+    return res;
   }
 };
 

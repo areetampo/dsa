@@ -599,36 +599,32 @@ const bool _init = [] () {
 
 class Solution {
   public:
-  long long countSubarrays(vector<int>& arr) {
-    vector<tii> dp, ndp; // (gcd, and, length)
-    i64 res = 0;
+  long long countSubarrays(vector<int>& nums) {
+    struct Data { int g, a, cnt; };
+    vector<Data> cur, nxt;
+    long long ans = 0;
 
-    trav(i, arr) {
-      ndp.clear();
+    for (int x : nums) {
+      nxt.clear();
 
-      auto add = [&] (int g, int a, int l) {
-        if (!ndp.empty() && get<0>(ndp.back()) == g && get<1>(ndp.back()) == a) {
-          get<2>(ndp.back()) += l;
-        } else {
-          ndp.pb({ g, a, l });
-        }
+      auto add = [&] (int g, int a, int cnt) {
+        if (!nxt.empty() && nxt.back().g == g && nxt.back().a == a)
+          nxt.back().cnt += cnt;
+        else
+          nxt.push_back({ g, a, cnt });
       };
 
-      trav(j, dp) {
-        auto [g, a, l] = j;
-        add(gcd(g, i), a & i, l);
-      }
-      add(i, i, 1);
+      for (auto& p : cur)          // extend previous subarrays
+        add(std::gcd(p.g, x), p.a & x, p.cnt);
+      add(x, x, 1);                // subarray [x]
 
-      trav(j, ndp) {
-        auto& [g, a, l] = j;
-        if (g == a) res += l;
-      }
+      for (auto& p : nxt)
+        if (p.g == p.a) ans += p.cnt;
 
-      dp.swap(ndp);
+      cur.swap(nxt);
     }
 
-    return res;
+    return ans;
   }
 };
 
