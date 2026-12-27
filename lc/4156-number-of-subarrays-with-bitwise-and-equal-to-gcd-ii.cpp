@@ -599,14 +599,10 @@ const bool _init = [] () {
 
 class Solution {
   public:
-  int maxLevel(int x, int fast, int slow, int t) {
-    int T = t;
-    while (x < 100) {
-      if (x < 70 && T - fast >= 0) x++, T -= fast;
-      else if (x >= 70 && T - slow >= 0) x++, T -= slow;
-      else break;
-    }
-    return x;
+  vector<long long> countSubarrays(vector<int>& a, vector<vector<int>>& queries) {
+    int n = sz(a), q = sz(queries);
+
+
   }
 };
 
