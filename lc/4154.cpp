@@ -597,7 +597,28 @@ const bool _init = [] () {
   return true;
 }();
 
+class Solution {
+  public:
+  long long findPermutationDifference(string s, string t) {
+    int n = sz(s);
 
+    vvi S(26), T(26);
+
+    fo(i, 0, n) {
+      S[s[i] - 'a'].pb(i);
+      T[t[i] - 'a'].pb(i);
+    }
+
+    i64 res = 0;
+    fo(c, 0, 26) {
+      fo(i, 0, sz(S[c])) {
+        res += abs(S[c][i] - T[c][i]);
+      }
+    }
+
+    return res;
+  }
+};
 
 /********************************************************/
 /* Local tests (LeetCode never compiles this part)      */

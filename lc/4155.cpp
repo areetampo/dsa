@@ -597,7 +597,40 @@ const bool _init = [] () {
   return true;
 }();
 
+class Solution {
+  public:
+  long long countSubarrays(vector<int>& arr) {
+    vector<tii> dp, ndp; // (gcd, and, length)
+    i64 res = 0;
 
+    trav(i, arr) {
+      ndp.clear();
+
+      auto add = [&] (int g, int a, int l) {
+        if (!ndp.empty() && get<0>(ndp.back()) == g && get<1>(ndp.back()) == a) {
+          get<2>(ndp.back()) += l;
+        } else {
+          ndp.pb({ g, a, l });
+        }
+      };
+
+      trav(j, dp) {
+        auto [g, a, l] = j;
+        add(gcd(g, i), a & i, l);
+      }
+      add(i, i, 1);
+
+      trav(j, ndp) {
+        auto& [g, a, l] = j;
+        if (g == a) res += l;
+      }
+
+      dp.swap(ndp);
+    }
+
+    return res;
+  }
+};
 
 /********************************************************/
 /* Local tests (LeetCode never compiles this part)      */

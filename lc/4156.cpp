@@ -597,7 +597,12 @@ const bool _init = [] () {
   return true;
 }();
 
+class Solution {
+  public:
+  vector<long long> countSubarrays(vector<int>& a, vector<vector<int>>& queries) {
 
+  }
+};
 
 /********************************************************/
 /* Local tests (LeetCode never compiles this part)      */
