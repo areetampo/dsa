@@ -600,38 +600,107 @@ const bool _init = [] () {
 class Solution {
   public:
   vector<long long> countSubarrays(vector<int>& arr, vector<vector<int>>& queries) {
+    /*
+ * Problem: For each query [ql, qr], count subarrays lying fully inside
+ * [ql, qr] where gcd(subarray) == bitwise_AND(subarray).
+ *
+ * NOTE: See the 1st version of this problem
+ *       (4155-number-of-subarrays-with-bitwise-and-equal-to-gcd-i)
+ *       for how the (gcd, and, cnt) sweep works.
+ *
+ * Core Idea (offline sweep over right endpoint + range add / range sum):
+ *   Define score[l] = number of valid subarrays STARTING at l whose right
+ *   endpoint is <= r (the current sweep position).
+ *
+ *   Then a query [ql, r] is simply sum(score[ql..r]):
+ *     - Ends beyond r are not counted yet, since we haven't processed them.
+ *     - Starts before ql are excluded by where the sum begins.
+ *
+ *   So we sort (bucket) queries by right endpoint and answer each one right
+ *   after processing its r. The left endpoint never has to move.
+ *
+ *   Why queries must be answered right after processing r = qr:
+ *     score[l] keeps accumulating as r advances, and it does not remember
+ *     WHICH right endpoint each +1 came from. Summing score[ql..qr] is correct
+ *     only while no endpoint beyond qr has been added.
+ *
+ *     Example: arr = [4, 4, 4], query [0, 1]
+ *       after r = 1: score = [2, 1, 0] -> 2 + 1 = 3  (correct)
+ *       after r = 2: score = [3, 2, 1] -> 3 + 2 = 5  (wrong: also counts
+ *                                         [0..2] and [1..2])
+ *
+ *     So the tree cannot be fully built first and queried afterwards, unless
+ *     every version is kept (persistent segment tree: more memory, only
+ *     needed if queries must be answered online).
+ *
+ *   Updating score at each r:
+ *     Each entry of `cur` covers a contiguous block of `cnt` starting indices,
+ *     all sharing the same (gcd, and) for subarrays ending at r. If g == a,
+ *     every start in that block gains one valid subarray: range add +1.
+ *
+ *     Walking `cur` from back to front (shortest subarray first), with
+ *     `total` = entries covered so far including this one:
+ *       left  = r - total + 1
+ *       right = left + cnt - 1
+ *
+ *   Example trace: arr = [4, 4, 4]
+ *     r = 0: cur = [(4,4,1)], add on [0,0] -> score = [1, 0, 0]
+ *     r = 1: cur = [(4,4,2)], add on [0,1] -> score = [2, 1, 0]
+ *     r = 2: cur = [(4,4,3)], add on [0,2] -> score = [3, 2, 1]
+ *     Query [1,2] at r = 2: score[1] + score[2] = 3.
+ *
+ *   Time & Space Complexity (N = |arr|, Q = |queries|, V = max(arr)):
+ *     - B = |cur| = O(log V) distinct states.
+ *     - Time:  O(N * (B * log N + log V) + Q * log N)
+ *              (B gcds and at most B range adds per r, one range sum per query).
+ *     - Space: O(N + Q), plus the output.
+ */
     int n = sz(arr), q = sz(queries);
     struct Data { i64 g, a, cnt; };
     vector<Data> cur, nxt;
-    vvpi queries_by_right(n); // queries_by_right[r] = {(l, i),..}
-    fo(i, 0, q) queries_by_right[queries[i][1]].pb({ queries[i][0], i });
-    vector<long long> res;
 
-    struct ST_Node { i64 sum, tag, len; };
+    // Bucket queries by right endpoint: queries_by_right[r] = {(ql, query index), ..}
+    vvpi queries_by_right(n);
+    fo(i, 0, q) queries_by_right[queries[i][1]].pb({ queries[i][0], i });
+    vector<long long> res(q);
+
+    // Lazy segment tree over starting indices (holds score[]).
+    // A node's true value is sum + lazy_add * len.
+    struct ST_Node { i64 sum, lazy_add, len; };
     vector<ST_Node> st(n * 4);
+
     auto build = [&] (auto& self, int i, int l, int r) -> void {
-      if (l == r) { st[i] = ST_Node(0, 0, 1); return; }
+      if (l == r) { st[i] = ST_Node{ 0, 0, 1 }; return; }
       int m = l + (r - l) / 2;
       self(self, 2 * i, l, m);
       self(self, 2 * i + 1, m + 1, r);
-      st[i] = ST_Node(0, 0, r - l + 1);
+      st[i] = ST_Node{ 0, 0, r - l + 1 };
     };
     build(build, 1, 0, n - 1);
+
+    // Record a pending "+d to every position" on node i.
     auto apply = [&] (int i, i64 d) -> void {
-      st[i].tag += d;
+      st[i].lazy_add += d;
     };
+    // True sum of node i, including its own pending add.
+    auto calc = [&] (int i) -> i64 {
+      return st[i].sum + st[i].lazy_add * st[i].len;
+    };
+    // Move the pending add down to the children.
     auto push = [&] (int i) -> void {
-      apply(2 * i, st[i].tag);
-      apply(2 * i + 1, st[i].tag);
-      st[i].tag = 0;
+      st[i].sum = calc(i);  // FIX: absorb own lazy so the parent doesn't go stale
+      apply(2 * i, st[i].lazy_add);
+      apply(2 * i + 1, st[i].lazy_add);
+      st[i].lazy_add = 0;
     };
+    // Recompute a parent from its children.
     auto pull = [&] (int i) -> void {
-      st[i].sum = st[2 * i].sum + st[2 * i].tag * st[2 * i].len +
-        st[2 * i + 1].sum + st[2 * i + 1].tag * st[2 * i + 1].len;
+      st[i].sum = calc(2 * i) + calc(2 * i + 1);
     };
-    auto add = [&] (auto& self, int i, int l, int r, i64 d, int ql, int qr) -> void {
+    // Add d to every position in [ql, qr].
+    auto add_st = [&] (auto& self, int i, int l, int r, i64 d, int ql, int qr) -> void {
       if (qr < l || r < ql) return;
-      if (l <= ql && qr <= r) {
+      if (ql <= l && r <= qr) {
         apply(i, d);
         return;
       }
@@ -641,23 +710,20 @@ class Solution {
       self(self, 2 * i + 1, m + 1, r, d, ql, qr);
       pull(i);
     };
-    auto query = [&] (auto& self, int i, int l, int r, i64 d, int ql, int qr) -> i64 {
-      if (qr < l || r < ql) return;
-      if (l <= ql && qr <= r) {
-        apply(i, d);
-        return;
-      }
+    // Sum of positions in [ql, qr].
+    auto query = [&] (auto& self, int i, int l, int r, int ql, int qr) -> i64 {
+      if (qr < l || r < ql) return 0;
+      if (ql <= l && r <= qr) return calc(i);
       push(i);
       int m = l + (r - l) / 2;
-      self(self, 2 * i, l, m, d, ql, qr);
-      self(self, 2 * i + 1, m + 1, r, d, ql, qr);
-      pull(i);
+      return self(self, 2 * i, l, m, ql, qr) + self(self, 2 * i + 1, m + 1, r, ql, qr);
     };
 
-
-    trav(i, arr) {
+    fo(r, 0, n) {
+      int x = arr[r];
       nxt.clear();
 
+      // Merge into the last bucket if (g, a) matches, else start a new one.
       auto add = [&] (i64 g, i64 a, i64 c) -> void {
         if (!nxt.empty() && nxt.back().g == g && nxt.back().a == a) {
           nxt.back().cnt += c;
@@ -666,17 +732,28 @@ class Solution {
         }
       };
 
+      // Extend previous subarrays with x, then start the new subarray [x].
       trav(j, cur) {
-        add(gcd(j.g, i), j.a & i, j.cnt);
+        add(gcd(j.g, x), j.a & x, j.cnt);
       }
-
-      add(i, i, 1);
-
-      trav(j, nxt) {
-        if (j.g == j.a) res += j.cnt;
-      }
+      add(x, x, 1);
 
       cur.swap(nxt);
+
+      // +1 to score[] for every start l where [l, r] is valid.
+      for (int j = sz(cur) - 1, total = 0; j >= 0; j--) {
+        auto [g, a, c] = cur[j];
+        total += c;
+        if (g == a) {
+          int left = r - total + 1, right = left + c - 1;
+          add_st(add_st, 1, 0, n - 1, 1, left, right);
+        }
+      }
+
+      // score[] now covers exactly the right endpoints <= r.
+      for (auto& [l, idx] : queries_by_right[r]) {
+        res[idx] = query(query, 1, 0, n - 1, l, r);
+      }
     }
 
     return res;
