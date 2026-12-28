@@ -599,60 +599,65 @@ const bool _init = [] () {
 
 class Solution {
   public:
-  long long countSubarrays(vector<int>& arr) {
-    /*
- * Problem: Count subarrays where gcd(subarray) == bitwise_AND(subarray).
- *
- * Core Idea (DP over right endpoint):
- *   Maintain `cur` = compressed run-length encoding of (gcd, and, cnt) for all
- *   subarrays ending at index i - 1, ordered by decreasing left endpoint l
- *   (so l goes i - 1, i - 2, ..., 0).
- *
- *   Because both gcd and bitwise AND are monotonically non-increasing as the
- *   subarray expands left:
- *     - g(l) is non-increasing as l decreases.
- *     - a(l) is non-increasing as l decreases.
- *   Therefore, the pair (g(l), a(l)) is componentwise non-increasing, which
- *   means equal pairs ALWAYS stay contiguous (adjacent) in `cur` and `nxt`.
- *
- *   Example trace:
- *     Suppose arr = [6, 6, ...], and at i - 1 (arr[i-1] = 6):
- *       cur = [ (6, 6, cnt=2) ]   // represents [6] and [6, 6] ending at i - 1
- *     Now at i, arr[i] = 6:
- *       1. Extend `cur`: (gcd(6, 6), 6 & 6, cnt=2) -> nxt = [ (6, 6, 2) ]
- *       2. New single-element subarray [arr[i]]: add(6, 6, 1)
- *          Since nxt.back() is (6, 6), it merges adjacent -> nxt = [ (6, 6, 3) ]
- *       3. Count valid pairs: g == a holds -> res += 3.
- *
- *     Suppose instead at i - 1, cur = [ (12, 12, 1), (6, 4, 1) ], and arr[i] = 6:
- *       1. (12, 12, 1) -> (gcd(12,6), 12&6, 1) = (6, 4, 1)
- *       2. (6, 4, 1)   -> (gcd(6,6),  6&6,  1) = (6, 6, 1)  (new bucket, not equal to back)
- *       3. New [6]     -> (6, 6, 1)                        (matches back -> merges to (6, 6, 2))
- *
- *   Why it works & state bound:
- *     - Distributivity: gcd(gcd(S), x) = gcd(S U {x}) and (and(S) & x) = and(S U {x}).
- *     - Multiplicity: carrying `j.cnt` (not 1) preserves how many subarrays land
- *       in each transitioned state.
- *     - Adjacency merge: checking only `nxt.back()` is valid because equal
- *       (g, a) pairs never become non-adjacent under this monotone transition.
- *
- *   Time & Space Complexity:
- *     - Each step reduces gcd by at least a factor of 2 (when it changes) and
- *       clears at least one set bit in bitwise AND (when it changes).
- *     - Thus |cur| = O(log(max(arr))) distinct states at any index (at most
- *       ~2 * log2(V) in the worst case, roughly <= 60 for 32-bit values).
- *     - Time:  O(N * log(max(arr)))  (ignoring gcd's O(log V) factor if small/constant).
- *     - Space: O(log(max(arr)))      for `cur` and `nxt`.
- */
+  vector<long long> countSubarrays(vector<int>& arr, vector<vector<int>>& queries) {
+    int n = sz(arr), q = sz(queries);
     struct Data { i64 g, a, cnt; };
     vector<Data> cur, nxt;
+    vvpi queries_by_right(n); // queries_by_right[r] = {(l, i),..}
+    fo(i, 0, q) queries_by_right[queries[i][1]].pb({ queries[i][0], i });
+    vector<long long> res;
 
-    i64 res = 0;
+    struct ST_Node { i64 sum, tag, len; };
+    vector<ST_Node> st(n * 4);
+    auto build = [&] (auto& self, int i, int l, int r) -> void {
+      if (l == r) { st[i] = ST_Node(0, 0, 1); return; }
+      int m = l + (r - l) / 2;
+      self(self, 2 * i, l, m);
+      self(self, 2 * i + 1, m + 1, r);
+      st[i] = ST_Node(0, 0, r - l + 1);
+    };
+    build(build, 1, 0, n - 1);
+    auto apply = [&] (int i, i64 d) -> void {
+      st[i].tag += d;
+    };
+    auto push = [&] (int i) -> void {
+      apply(2 * i, st[i].tag);
+      apply(2 * i + 1, st[i].tag);
+      st[i].tag = 0;
+    };
+    auto pull = [&] (int i) -> void {
+      st[i].sum = st[2 * i].sum + st[2 * i].tag * st[2 * i].len +
+        st[2 * i + 1].sum + st[2 * i + 1].tag * st[2 * i + 1].len;
+    };
+    auto add = [&] (auto& self, int i, int l, int r, i64 d, int ql, int qr) -> void {
+      if (qr < l || r < ql) return;
+      if (l <= ql && qr <= r) {
+        apply(i, d);
+        return;
+      }
+      push(i);
+      int m = l + (r - l) / 2;
+      self(self, 2 * i, l, m, d, ql, qr);
+      self(self, 2 * i + 1, m + 1, r, d, ql, qr);
+      pull(i);
+    };
+    auto query = [&] (auto& self, int i, int l, int r, i64 d, int ql, int qr) -> i64 {
+      if (qr < l || r < ql) return;
+      if (l <= ql && qr <= r) {
+        apply(i, d);
+        return;
+      }
+      push(i);
+      int m = l + (r - l) / 2;
+      self(self, 2 * i, l, m, d, ql, qr);
+      self(self, 2 * i + 1, m + 1, r, d, ql, qr);
+      pull(i);
+    };
+
+
     trav(i, arr) {
       nxt.clear();
 
-      // Appends (g, a) with multiplicity c; merges into nxt.back() if the
-      // immediately preceding state already has the exact same (g, a) pair.
       auto add = [&] (i64 g, i64 a, i64 c) -> void {
         if (!nxt.empty() && nxt.back().g == g && nxt.back().a == a) {
           nxt.back().cnt += c;
@@ -661,20 +666,16 @@ class Solution {
         }
       };
 
-      // Extend every subarray group ending at the previous index by including arr[i].
       trav(j, cur) {
         add(gcd(j.g, i), j.a & i, j.cnt);
       }
 
-      // Start the new single-element subarray [arr[i]] (may merge with previous bucket).
       add(i, i, 1);
 
-      // Accumulate all subarrays ending at index i whose gcd equals bitwise AND.
       trav(j, nxt) {
         if (j.g == j.a) res += j.cnt;
       }
 
-      // Advance DP frontier to the current index.
       cur.swap(nxt);
     }
 
