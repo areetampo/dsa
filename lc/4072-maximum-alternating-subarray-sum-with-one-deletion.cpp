@@ -602,8 +602,35 @@ class Solution {
   long long maxAlternatingSum(vector<int>& a) {
     int n = sz(a);
 
-    
+    vi pre_p(n); // prefix sum ending with +ve value (odd len)
+    vi pre_n(n); // prefix sum ending with -ve value (even len)
+    vi suf_p(n); // prefix sum starting with +ve value (joined into -ve ending prefix sum)
+    vi suf_n(n); // prefix sum starting with -ve value (joined into +ve ending prefix sum)
+    pre_p[0] = pre_n[0] = suf_p[n] = suf_n[n] = 0;
+    fo(i, 0, n) {
+      pre_p[i + 1] = pre_n[i] + a[i];
+      pre_n[i + 1] = pre_p[i] - a[i];
+    }
+    fr(i, n - 1, 0) {
+      suf_p[i] = suf_n[i + 1] + a[i];
+      suf_n[i] = suf_p[i + 1] - a[i];
+    }
 
+    i64 res = lmin;
+
+    // no deletion
+    for (i64 i = 1, min_pre_p = 0, min_pre_n = 0; i <= n; i++) {
+      // even len
+      
+    }
+
+    // 1 deletion
+    fo(i, 1, n - 1) {
+
+    }
+
+
+    return res;
   }
 };
 
