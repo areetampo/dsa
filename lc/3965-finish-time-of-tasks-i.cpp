@@ -230,26 +230,26 @@ struct DSU {
 // ============================================================
 
 class Solution {
-public:
-    vector<vector<int>> g;
-    vector<int> bt;
-    long long dfs(int ro) {
-        if (g[ro].empty()) return bt[ro];
-        long long e = LLONG_MAX, l = 0;
-        for (int& child : g[ro]) {
-            auto t = dfs(child);
-            e = min(t, e);
-            l = max(t, l);
-        }
-        long long own_duration = l - e + bt[ro];
-        return l + own_duration;
+  public:
+  vector<vector<int>> g;
+  vector<int> bt;
+  long long dfs(int ro) {
+    if (g[ro].empty()) return bt[ro];
+    long long e = LLONG_MAX, l = 0;
+    for (int& child : g[ro]) {
+      auto t = dfs(child);
+      e = min(t, e);
+      l = max(t, l);
     }
-    long long finishTime(int n, vector<vector<int>>& edges, vector<int>& baseTime) {
-        g = vector<vector<int>>(n);
-        bt = baseTime;
-        for (auto& i : edges) {
-            g[i[0]].push_back(i[1]);
-        }
-        return dfs(0);
+    long long own_duration = l - e + bt[ro];
+    return l + own_duration;
+  }
+  long long finishTime(int n, vector<vector<int>>& edges, vector<int>& baseTime) {
+    g = vector<vector<int>>(n);
+    bt = baseTime;
+    for (auto& i : edges) {
+      g[i[0]].push_back(i[1]);
     }
+    return dfs(0);
+  }
 };
