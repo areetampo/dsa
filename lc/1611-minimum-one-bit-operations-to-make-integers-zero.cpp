@@ -600,30 +600,28 @@ const bool _init = [] () {
 class Solution {
   public:
   int minimumOneBitOperations(int n) {
-    // convert 2^k to 2^(k-1) in 2^k steps
-    // convert 2^k to 0 in 2^(k+1)-1 steps
-    // 10000
-    // 10001
-    // 10011
-    // 10010
-    // 10110
-    // 10111
-    // 10101
-    // 10100
-    // 11100
-    // 11101
-    // 11111
-    // 11110
-    // 11010
-    // 11011
-    // 11001
-    // 11000
-    // 01000 in 16 steps
-    // my observations:
-    // 1110000 took 31(last bit 0) + 1(first bit 0 by operation 2) + 63(second bit 0) = 95
-    // 1110110 should take 4(second segment of 1s) + cost of 111000 = 4 + 95 = 99
-    // but it takes 91: the 0110 is like -4 steps for the first segemnt of 1s
-    // cost(1110110) = cost(1000000) - cost(0110110)... and so on
+    /*
+    * Core identities (Gray-code / reversible operations):
+    *   f(2^k) = 2^(k+1) - 1              (steps to clear a single set bit at k)
+    *   f(n)   = f(2^k) - f(n ^ 2^k)     (where 2^k is the MSB of n)
+    *
+    * Why `1110110` is 91 instead of 99:
+    *   Operations are reversible, so starting at `rest = n ^ 2^k` already skips
+    *   f(rest) steps of the standard `0 -> 2^(k-1)` path. Thus lower bits
+    *   SUBTRACT from the MSB budget instead of adding.
+    *
+    * Example trace (10000 -> ... -> 11000, 16 steps from 10000 to 11000):
+    *   10000 -> 10001 -> 10011 -> 10010 -> 10110 -> 10111 -> 10101 -> 10100
+    *         -> 11100 -> 11101 -> 11111 -> 11110 -> 11010 -> 11011 -> 11001 -> 11000
+    *
+    * Checks:
+    *   f(1110000) = f(1000000) - f(110000)
+    *              = 127 - (63 - 31) = 127 - 32 = 95
+    *   f(110)     = f(100) - f(10) = 7 - 3 = 4
+    *   f(1110110) = f(1000000) - f(110110)
+    *              = 127 - (63 - (31 - (7 - 3)))
+    *              = 127 - 36 = 91   (NOT 95 + 4 = 99)
+    */
 
     if (n == 0) return 0;
     int highbit = 31 - __builtin_clz(n);

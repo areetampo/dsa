@@ -602,7 +602,22 @@ class Solution {
   long long maxAlternatingSum(vector<int>& a) {
     int n = sz(a);
 
-    
+    // pre[i] = min,max subarr sum of a[:i-1]
+    // suf[i] = min,max subarr sum of a[i:]
+    vpi pre(n + 1), suf(n + 1);
+    pre[0] = suf[n] = { 0,0 };
+    i64 pre_sum = 0, suf_sum = 0;
+    i64 pre_max = 0, pre_min = 0, suf_max = 0, suf_min = 0;
+    i64 res = lmin;
+    fo(i, 0, n) {
+      pre_sum += (i & 1) ? -a[i] : a[i];
+      suf_sum += ((n - 1 - i) & 1) ? -a[n - 1 - i] : a[n - 1 - i];
+      pre[i + 1] = { pre_sum - pre_min, pre_sum - pre_max };
+      suf[n - 1 - i] = { suf_sum - suf_min, suf_sum - suf_max };
+      smin(pre_min, pre[i + 1].ss); smax(pre_max, pre[i + 1].ff);
+      smin(suf_min, suf[n - i - 1].ss); smax(suf_max, suf[n - i - 1].ff);
+    }
+
   }
 };
 
