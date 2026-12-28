@@ -600,7 +600,36 @@ const bool _init = [] () {
 class Solution {
   public:
   int minimumOneBitOperations(int n) {
-    
+    // convert 2^k to 2^(k-1) in 2^k steps
+    // convert 2^k to 0 in 2^(k+1)-1 steps
+    // 10000
+    // 10001
+    // 10011
+    // 10010
+    // 10110
+    // 10111
+    // 10101
+    // 10100
+    // 11100
+    // 11101
+    // 11111
+    // 11110
+    // 11010
+    // 11011
+    // 11001
+    // 11000
+    // 01000 in 16 steps
+    // my observations:
+    // 1110000 took 31(last bit 0) + 1(first bit 0 by operation 2) + 63(second bit 0) = 95
+    // 1110110 should take 4(second segment of 1s) + cost of 111000 = 4 + 95 = 99
+    // but it takes 91: the 0110 is like -4 steps for the first segemnt of 1s
+    // cost(1110110) = cost(1000000) - cost(0110110)... and so on
+
+    if (n == 0) return 0;
+    int highbit = 31 - __builtin_clz(n);
+    int t = (1 << (highbit + 1)) - 1;
+    int rem = n & ~(1 << highbit);
+    return t - minimumOneBitOperations(rem);
   }
 };
 
