@@ -565,5 +565,11 @@ void precomp() {
 }
 
 void solve() {
+  int n, m, x, y; cin >> n >> m >> x >> y;
 
+  if (min(x, y) == 1 || x == n || y == m || ((n * m - 5) & 1))
+    cout << "Alice" << endl;
+  else {
+    cout << "Bob" << endl;
+  }
 }

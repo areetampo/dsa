@@ -565,5 +565,17 @@ void precomp() {
 }
 
 void solve() {
+  int n; cin >> n; vi a = iv(n);
 
+  int res = 0;
+  fr(i, n - 1, 0) {
+    int lo = 0, hi = i - 1;
+    while (lo <= hi) {
+      if (a[lo] + a[hi] == a[i]) { res++; break; }
+      else if (a[lo] + a[hi] > a[i]) hi--;
+      else lo++;
+    }
+  }
+
+  cout << res << endl;
 }
