@@ -558,32 +558,72 @@ int main() {
 /* Solution                                             */
 /********************************************************/
 
-vi freq, used;
+static constexpr int MAX_VAL = 1 << 20;
+static int cnt[MAX_VAL];
 
 void precomp() {
-  freq.assign(1 << 20, 0);
 }
 
 void solve() {
-  int n, k; cin >> n >> k; vi a = iv(n);
+  /*
+ * Problem: Minimum Penalty of a Subsequence of Length k
+ * Penalty(b) = (b_1 | b_2 | ... | b_m) - (b_1 & b_2 & ... & b_m)
+ *
+ * Explanation:
+ * Look at each bit position j (from 19 down to 0) independently.
+ * For any subsequence b of length k:
+ *   - If all elements agree on bit j (all 1s or all 0s), bit j contributes 0 to the penalty.
+ *   - If elements disagree on bit j (at least one 0 and one 1), bit j contributes 2^j to OR
+ *     and 0 to AND, so it adds 2^j to the penalty.
+ *
+ * Because powers of two are strictly greater than the sum of all smaller powers of two,
+ * greedily forcing agreement from the MSB (bit 19) down to the LSB (bit 0) is optimal.
+ *
+ * Algorithm:
+ *   - Maintain `fixed_mask`: the subset of bits we have already forced k elements to match on.
+ *   - For j = 19 down to 0:
+ *       - Let candidate_mask = fixed_mask | (1 << j).
+ *       - Count occurrences of (a[i] & candidate_mask) across the array.
+ *       - If any bucket reaches count >= k, we can keep bit j's penalty at 0 and set
+ *         fixed_mask = candidate_mask.
+ *       - Otherwise, no k elements can agree on all bits in candidate_mask, so we must pay
+ *         (1 << j) in the final answer.
+ *
+ * Complexity:
+ *   - Time:  O(n * log(max A)) per test case (<= 20 * n total across all test cases).
+ *   - Space: O(max A) for the reusable frequency array `cnt` (2^20 ints ~ 4 MB).
+ *     Instead of memset/fill on every test case or bit, we reset only the touched indices.
+ */
 
-  int t = (1 << 20) - 1;
+  int n, k;
+  cin >> n >> k;
+  vi a = iv(n);
 
-  fr(b, 19, 0) {
-    bool ok = false;
-    int c = t ^ (1 << b);
-    used.clear();
+  int fixed_mask = 0;
+  int penalty = 0;
 
-    trav(i, a) {
-      int x = i & ~c;
-      if (!freq[x]) used.push_back(x);
-      if (++freq[x] >= k) ok = true;
+  for (int bit = 19; bit >= 0; --bit) {
+    int candidate_mask = fixed_mask | (1 << bit);
+    bool can_agree = false;
+
+    for (int i = 0; i < n; ++i) {
+      int key = a[i] & candidate_mask;
+      if (++cnt[key] >= k) {
+        can_agree = true;
+      }
     }
 
-    trav(x, used) freq[x] = 0;
+    // Reset only the buckets we incremented.
+    for (int i = 0; i < n; ++i) {
+      cnt[a[i] & candidate_mask] = 0;
+    }
 
-    if (ok) t = c;
+    if (can_agree) {
+      fixed_mask = candidate_mask;
+    } else {
+      penalty |= (1 << bit);
+    }
   }
 
-  cout << t << endl;
+  cout << penalty << '\n';
 }
