@@ -613,19 +613,20 @@ class Solution {
     vi endP(n, -INF), endN(n, -INF);
     i64 mn[2] = { 0, INF }; // min N[j], split by parity of j
     fo(i, 1, n + 1) {
-      endP[i - 1] = P[i] - mn[(i - 1) & 1];
+      endP[i - 1] = P[i] - mn[!(i & 1)];
       if (i >= 2) endN[i - 1] = N[i] - mn[i & 1];
       smin(mn[i & 1], N[i]);
     }
 
-    // best subarray starting at index i with sign '+' / '-'
+    // best subarray starting at index i with sign '+' / '-' (kadane)
     vi stP(n + 1, -INF), stN(n + 1, -INF);
     fr(i, n - 1, 0) {
-      stP[i] = a[i] + max(0LL, stN[i + 1]);
-      stN[i] = -a[i] + max(0LL, stP[i + 1]);
+      stP[i] = a[i] + max((i64)0, stN[i + 1]);
+      stN[i] = -a[i] + max((i64)0, stP[i + 1]);
     }
 
     i64 res = -INF;
+    // no deletion
     fo(i, 0, n) {
       smax(res, max(endP[i], endN[i]));
     }
