@@ -558,12 +558,32 @@ int main() {
 /* Solution                                             */
 /********************************************************/
 
-
+vi freq, used;
 
 void precomp() {
-
+  freq.assign(1 << 20, 0);
 }
 
 void solve() {
+  int n, k; cin >> n >> k; vi a = iv(n);
 
+  int t = (1 << 20) - 1;
+
+  fr(b, 19, 0) {
+    bool ok = false;
+    int c = t ^ (1 << b);
+    used.clear();
+
+    trav(i, a) {
+      int x = i & ~c;
+      if (!freq[x]) used.push_back(x);
+      if (++freq[x] >= k) ok = true;
+    }
+
+    trav(x, used) freq[x] = 0;
+
+    if (ok) t = c;
+  }
+
+  cout << t << endl;
 }
