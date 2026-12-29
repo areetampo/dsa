@@ -602,39 +602,38 @@ class Solution {
   long long maxAlternatingSum(vector<int>& a) {
     int n = sz(a);
 
-    // max subarr sum of a normal arr = max(ps[j] - ps[i]) where j > i
-    // can be calc in linear time by traversing j and maintaining min(ps[i])
-    // 0 1 2 3 4 5 6 7 8 (prefix sum indices, -1 for arr indices)
-    // 0 - + - + - + - + : pre
-    // build pre_p[i] = prefix sum ending with a[i] as +ve
-    // build pre_n[i] = prefix sum ending with a[i] as -ve
-    // calc pre_res_p[i] = max subarr sum ending at a[i] as +ve
-    // calc pre_res_n[i] = max subarr sum ending at a[i] as -ve
-    // build the same for suf with reversed arr
-    // res = max(pre_res_p,n and suf_res_p,n)
-    // next update res by removing each index i
-    // seq ending at i-1 with +/- joined with seq starting at i+1 with -/+
-    // max(pre_res_p[i-1] + suf_res_n[i+1], pre_res_n[i-1] + suf_res_p[i+1])
+    // two alternating prefix-sum chains
+    vi P(n + 1, 0), N(n + 1, 0);
+    fo(i, 0, n) {
+      P[i + 1] = N[i] + a[i];
+      N[i + 1] = P[i] - a[i];
+    }
 
-    auto build = [&] (vector<int>& arr) -> pair<vi, vi> {
-      vi pre_p(n + 1), pre_n(n + 1);
-      pre_p[0] = pre_n[0] = 0;
-      fo(i, 0, n) {
-        pre_p[i + 1] = pre_p[i] + arr[i] * ((i & 1) ? 1 : -1);
-        pre_n[i + 1] = pre_n[i] + arr[i] * ((i & 1) ? -1 : 1);
-      }
-      return { pre_p, pre_n };
-    };
+    // best subarray starting with '+', ending at index i with '+' / '-'
+    vi endP(n, -INF), endN(n, -INF);
+    i64 mn[2] = { 0, INF }; // min N[j], split by parity of j
+    fo(i, 1, n + 1) {
+      endP[i - 1] = P[i] - mn[(i - 1) & 1];
+      if (i >= 2) endN[i - 1] = N[i] - mn[i & 1];
+      smin(mn[i & 1], N[i]);
+    }
 
-    auto [pre_p, pre_n] = build(a);
-    reverse(all(a));
-    auto [suf_p, suf_n] = build(a);
-    reverse(all(suf_p));
-    reverse(all(suf_n));
+    // best subarray starting at index i with sign '+' / '-'
+    vi stP(n + 1, -INF), stN(n + 1, -INF);
+    fr(i, n - 1, 0) {
+      stP[i] = a[i] + max(0LL, stN[i + 1]);
+      stN[i] = -a[i] + max(0LL, stP[i + 1]);
+    }
 
-    i64 res = lmin;
+    i64 res = -INF;
+    fo(i, 0, n) {
+      smax(res, max(endP[i], endN[i]));
+    }
 
-    for(int i = 1, ; i <= n; i++)
+    // delete a[i]
+    fo(i, 1, n - 1) {
+      smax(res, max(endP[i - 1] + stN[i + 1], endN[i - 1] + stP[i + 1]));
+    }
 
     return res;
   }
