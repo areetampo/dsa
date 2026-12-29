@@ -565,5 +565,14 @@ void precomp() {
 }
 
 void solve() {
+  int n, m; cin >> n >> m; vi a = iv(n);
+  vvi g(n);
+  while (m--) {
+    int u, v; cin >> u >> v;
+    u--, v--;
+    g[u].pb(v);
+    g[v].pb(u);
+  }
 
+  
 }

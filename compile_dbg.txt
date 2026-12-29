@@ -1,9 +1,4 @@
-61151
-62252
-63353
-64454
-65555
-66555
-66655
-66665
-66666
+C:\Iris\dsa\cf\2301\e.cpp: In function 'void solve()':
+C:\Iris\dsa\cf\2301\e.cpp:578:48: error: return-statement with a value, in function returning 'void' [-fpermissive]
+  578 |   if (!(cin >> num_nodes >> num_edges)) return 0;
+      |                                                ^
