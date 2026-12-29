@@ -570,7 +570,7 @@ void solve() {
 
   long long fres;
   if (n == 1) {
-      // Single element: exactly 1 permutation, weight 1.
+    // Single element: exactly 1 permutation, weight 1.
     fres = 1;
   } else {
       // Every permutation contributes 1 for the first block start: n!
