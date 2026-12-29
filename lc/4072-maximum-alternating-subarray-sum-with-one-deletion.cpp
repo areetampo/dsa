@@ -602,33 +602,39 @@ class Solution {
   long long maxAlternatingSum(vector<int>& a) {
     int n = sz(a);
 
-    vi pre_p(n); // prefix sum ending with +ve value (odd len)
-    vi pre_n(n); // prefix sum ending with -ve value (even len)
-    vi suf_p(n); // prefix sum starting with +ve value (joined into -ve ending prefix sum)
-    vi suf_n(n); // prefix sum starting with -ve value (joined into +ve ending prefix sum)
-    pre_p[0] = pre_n[0] = suf_p[n] = suf_n[n] = 0;
-    fo(i, 0, n) {
-      pre_p[i + 1] = pre_n[i] + a[i];
-      pre_n[i + 1] = pre_p[i] - a[i];
-    }
-    fr(i, n - 1, 0) {
-      suf_p[i] = suf_n[i + 1] + a[i];
-      suf_n[i] = suf_p[i + 1] - a[i];
-    }
+    // max subarr sum of a normal arr = max(ps[j] - ps[i]) where j > i
+    // can be calc in linear time by traversing j and maintaining min(ps[i])
+    // 0 1 2 3 4 5 6 7 8 (prefix sum indices, -1 for arr indices)
+    // 0 - + - + - + - + : pre
+    // build pre_p[i] = prefix sum ending with a[i] as +ve
+    // build pre_n[i] = prefix sum ending with a[i] as -ve
+    // calc pre_res_p[i] = max subarr sum ending at a[i] as +ve
+    // calc pre_res_n[i] = max subarr sum ending at a[i] as -ve
+    // build the same for suf with reversed arr
+    // res = max(pre_res_p,n and suf_res_p,n)
+    // next update res by removing each index i
+    // seq ending at i-1 with +/- joined with seq starting at i+1 with -/+
+    // max(pre_res_p[i-1] + suf_res_n[i+1], pre_res_n[i-1] + suf_res_p[i+1])
+
+    auto build = [&] (vector<int>& arr) -> pair<vi, vi> {
+      vi pre_p(n + 1), pre_n(n + 1);
+      pre_p[0] = pre_n[0] = 0;
+      fo(i, 0, n) {
+        pre_p[i + 1] = pre_p[i] + arr[i] * ((i & 1) ? 1 : -1);
+        pre_n[i + 1] = pre_n[i] + arr[i] * ((i & 1) ? -1 : 1);
+      }
+      return { pre_p, pre_n };
+    };
+
+    auto [pre_p, pre_n] = build(a);
+    reverse(all(a));
+    auto [suf_p, suf_n] = build(a);
+    reverse(all(suf_p));
+    reverse(all(suf_n));
 
     i64 res = lmin;
 
-    // no deletion
-    for (i64 i = 1, min_pre_p = 0, min_pre_n = 0; i <= n; i++) {
-      // even len
-      
-    }
-
-    // 1 deletion
-    fo(i, 1, n - 1) {
-
-    }
-
+    for(int i = 1, ; i <= n; i++)
 
     return res;
   }
