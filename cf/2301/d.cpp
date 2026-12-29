@@ -565,5 +565,26 @@ void precomp() {
 }
 
 void solve() {
+  int n, m; cin >> n >> m; vi a = iv(n), b = iv(m);
 
+  sort(allr(a));
+  sort(allr(b));
+
+  auto work = [&] (auto& A, auto& B) -> i64 {
+    int N = sz(A), M = sz(B);
+    vi ps_b(M + 1, 0);
+    fo(i, 0, M) ps_b[i + 1] = ps_b[i] + B[i];
+
+    i64 res = lmin;
+    for (i64 i = 1, ps_a = 0; i <= N; ps_a += A[i - 1], i++) {
+      smax(res,
+        max((1 <= i && i <= M ? 2 * ps_a + A[i - 1] + 2 * ps_b[i] : lmin),
+          (1 <= i - 1 && i - 1 <= M ? 2 * ps_a + A[i - 1] + 2 * ps_b[i - 1] : lmin))
+      );
+    }
+
+    return res;
+  };
+
+  cout << max(work(a, b), work(b, a)) << endl;
 }
