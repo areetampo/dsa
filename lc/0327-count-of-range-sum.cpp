@@ -538,12 +538,13 @@ class Solution {
   int countRangeSum(vector<int>& a, int lower, int upper) {
     int n = sz(a);
 
-    // method 1: fenwick tree (can also use ordered set)
+    // method 1: compressed fenwick tree (can also use ordered set)
     // 1-indexed prefix sums: ps[j] - ps[i] where i < j
     // lower <= ps[j] - ps[i] <= upper (res at j = how many i)
     // lower - ps[j] <= -ps[i] <= upper - ps[j]
     // ps[j] - upper <= ps[i] <= ps[j] - lower
 
+    /*
     vi ps(n + 1, 0);
     fo(i, 0, n) ps[i + 1] = ps[i] + a[i];
     vi _ps(ps);
@@ -551,6 +552,8 @@ class Solution {
     _ps.erase(unique(all(_ps)), _ps.end());
 
     int m = sz(_ps);
+    UMap<i64, int> pos;
+    fo(i, 0, m) pos[_ps[i]] = i + 1;
     vi ft(m + 1, 0);
     auto add = [&] (int i) -> void {
       for (; i <= m; i += i & -i) ft[i]++;
@@ -563,5 +566,32 @@ class Solution {
     auto query = [&] (int l, int r) -> int {
       return sum(r) - sum(l - 1);
     };
+
+    i64 res = 0;
+    add(pos[0]); // ps[0]
+    fo(j, 1, n + 1) {
+      int l = lower_bound(all(_ps), ps[j] - upper) - _ps.begin() + 1;
+      int r = upper_bound(all(_ps), ps[j] - lower) - _ps.begin();
+      if (l <= r) res += query(l, r);
+      add(pos[ps[j]]);
+    }
+
+    return res;
+    */
+
+    // method 2: merge sort
+
+    auto f = [&] (auto& self, int l, int r) -> i64 {
+      if (l == r) return lower <= a[l] && a[l] <= upper;
+      int m = l + (r - l) / 2;
+      i64 res = self(self, l, m) + self(self, m + 1, r);
+
+      // calc
+
+      // merge
+      vector<int> t;
+    };
+
+    return f(f, 0, n - 1);
   }
 };
