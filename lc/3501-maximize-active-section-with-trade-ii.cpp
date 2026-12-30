@@ -553,7 +553,7 @@ class Solution {
       else en.back() = i;
     }
 
-    // sparse table for range min
+    // sparse table for range max
     int m = sz(st), LOG = 1;
     while ((1ll << LOG) <= m) LOG++;
     vvi sp(LOG, vi(m));
@@ -562,18 +562,25 @@ class Solution {
     fo(j, 2, LOG) {
       i64 lim = m - (1ll << j);
       fo(i, 0, lim + 1) {
-        sp[j][i] = min(sp[j - 1][i], sp[j - 1][i + (1ll << (j - 1))]);
+        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + (1ll << (j - 1))]);
       }
     }
     auto query = [&] (int l, int r) -> i64 {
       i64 j = _lg[r - l + 1];
-      return min(sp[j][l], sp[j][r - (1ll << j) + 1]);
+      return max(sp[j][l], sp[j][r - (1ll << j) + 1]);
     };
 
     vint res;
-    trav(q, queries) {
-      int L = q[0], r = q[1];
+    trav(Q, queries) {
+      int L = Q[0], R = Q[1], zeros;
       int p = lower_bound(all(st), L) - st.begin();
+      int q = lower_bound(all(en), R) - st.begin();
+      if (p == m) zeros = 0;
+      else if (st[p] == L) {
+
+      }
+
+      res.pb(ones + zeros);
     }
 
     return res;
