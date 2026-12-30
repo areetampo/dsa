@@ -574,5 +574,36 @@ void solve() {
     g[v].pb(u);
   }
 
-  
+  i64 M = *max_element(all(a));
+  PQG<pair<i64, int>> pq; // min heap (dist, node)
+  vi dist(n, INF);
+  fo(i, 0, n) {
+    if (a[i] == M) {
+      dist[i] = 0;
+      pq.push({0, i});
+    }
+  }
+
+  while (!pq.empty()) {
+    auto [d, i] = pq.top();
+    pq.pop();
+
+    if (d > dist[i]) continue; // skip stale entries
+
+    trav(ni, g[i]) {
+      i64 nd;
+      if (ni <= i) nd = d + (ni - i);
+      else {
+        i64 days_for_i_greater_than_ni = ni - i + 1;
+        i64 remain_d_for_i_to_M = d - days_for_i_greater_than_ni;
+        nd = remain_d_for_i_to_M + 1;
+      }
+      if (nd < dist[ni]) {
+        dist[ni] = nd;
+        pq.push({nd, ni});
+      }
+    }
+  }
+
+  cout << *max_element(all(dist)) << endl;
 }
