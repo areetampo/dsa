@@ -565,26 +565,74 @@ void precomp() {
 }
 
 void solve() {
+  /*
+  IDEA
+  ----
+  A "run" = consecutive picks from the same array.
+  Only the LAST element of a run matters:
+    - it counts twice,
+    - except in the final run, where it counts once.
+  Runs alternate between arrays, so we pair run ends:
+  largest of A with largest of B, 2nd with 2nd, and so on.
+
+  After k pairs (both arrays sorted descending):
+    1) stop:   2*S - min(a[k-1], b[k-1])
+    2) extend: 2*S + x   (x = largest unused element)
+  where S = sum of the first k pairs.
+
+  TRACE: A = {a,b,c}, B = {d,e,f}, order a,d,b,e,f,c
+  --------------------------------------------------
+  pick  score               A left      B left
+  -     0                   a,b,c       d,e,f
+  a     a                   b-a,c-a     d+a,e+a,f+a
+  d     2a+d                b+d,c+d     e-d,f-d
+  b     2a+2d+b             c-b         e+b,f+b
+  e     2a+2d+2b+e          c+e         f-e
+  f     2a+2d+2b+f          c+f         -
+  c     2a+2d+2b+2f+c       -           -
+
+  e is followed by f from the same array, so e adds 0.
+
+  With a=6,b=4,c=1 and d=5,e=2,f=3:
+    this order scores 12+10+8+6+1 = 37
+
+  Best order is d,a,f,b,e,c (always alternate):
+    10+12+6+8+4+1 = 41
+  which is k=3, "stop": S=21, 2*21 - min(1,2) = 41
+
+  EXAMPLE WITH NEGATIVES
+  ----------------------
+  A = {10,10,10}, B = {-1,-100}
+    k=1: stop = 19, extend = 28   <- best
+    k=2: stop = -62, extend = -152
+
+  Time: O((n+m) log(n+m))
+  */
+
   int n, m; cin >> n >> m; vi a = iv(n), b = iv(m);
 
   sort(allr(a));
   sort(allr(b));
 
-  auto work = [&] (auto& A, auto& B) -> i64 {
-    int N = sz(A), M = sz(B);
-    vi ps_b(M + 1, 0);
-    fo(i, 0, M) ps_b[i + 1] = ps_b[i] + B[i];
+  // one or both arrays empty
+  if (n == 0 || m == 0) {
+    if (n) cout << a[0] << endl;
+    else if (m) cout << b[0] << endl;
+    else cout << 0 << endl;
+    return;
+  }
 
-    i64 res = lmin;
-    for (i64 i = 1, ps_a = 0; i <= N; ps_a += A[i - 1], i++) {
-      smax(res,
-        max((1 <= i && i <= M ? 2 * ps_a + A[i - 1] + 2 * ps_b[i] : lmin),
-          (1 <= i - 1 && i - 1 <= M ? 2 * ps_a + A[i - 1] + 2 * ps_b[i - 1] : lmin))
-      );
-    }
+  i64 S = 0, res = lmin;
+  fo(i, 0, min(n, m)) {
+    S += a[i] + b[i]; // now using i+1 pairs
 
-    return res;
-  };
+    // option 1: finish on the pairs
+    smax(res, 2ll * S - min(a[i], b[i]));
 
-  cout << max(work(a, b), work(b, a)) << endl;
+    // option 2: one extra final run end
+    if (i + 1 < n) smax(res, 2ll * S + a[i + 1]);
+    if (i + 1 < m) smax(res, 2ll * S + b[i + 1]);
+  }
+
+  cout << res << endl;
 }
