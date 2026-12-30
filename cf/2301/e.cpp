@@ -574,13 +574,29 @@ void solve() {
     g[v].pb(u);
   }
 
+  // max(a) = final value of any node
+  // how the max propagates through the graph?
+
+  // What Dijkstra actually needs is that going through an edge never gives a smaller time than you started with. For ordinary weighted graphs, that means no negative weights.
+
+  // Here the "weight" isn't fixed, since it depends on when you arrive:
+
+  // It still works for two reasons :
+
+  // nd = max(M - a[ni], : ni never has to wait (a[i] >= a[ni])
+  //          d + 1);    : ni ends up trailing i (a[i] < a[ni])
+  // any node farther from M takes more days to reach M than a node closer to M
+
+  // nd > d always, so once the smallest entry is popped, nothing later can improve it.
+  // Arriving earlier at i never makes ni finish later.
+
   i64 M = *max_element(all(a));
   PQG<pair<i64, int>> pq; // min heap (dist, node)
   vi dist(n, INF);
   fo(i, 0, n) {
     if (a[i] == M) {
       dist[i] = 0;
-      pq.push({0, i});
+      pq.push({ 0, i });
     }
   }
 
@@ -591,16 +607,10 @@ void solve() {
     if (d > dist[i]) continue; // skip stale entries
 
     trav(ni, g[i]) {
-      i64 nd;
-      if (ni <= i) nd = d + (ni - i);
-      else {
-        i64 days_for_i_greater_than_ni = ni - i + 1;
-        i64 remain_d_for_i_to_M = d - days_for_i_greater_than_ni;
-        nd = remain_d_for_i_to_M + 1;
-      }
+      i64 nd = max(M - a[ni], d + 1);
       if (nd < dist[ni]) {
         dist[ni] = nd;
-        pq.push({nd, ni});
+        pq.push({ nd, ni });
       }
     }
   }

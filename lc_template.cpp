@@ -86,7 +86,6 @@ template <class K> using Set = set<K>;
 template <class K> using MSet = multiset<K>;
 template <class T> using PQ = priority_queue<T>;
 template <class T> using PQG = priority_queue<T, vector<T>, greater<T>>;
-template <class T, class Comp> using PQC = priority_queue<T, vector<T>, Comp>;
 // order statistics set. OST<i64> s; s.insert(x); s.find_by_order(k) -> iterator to k-th smallest (0-indexed)
 // s.order_of_key(x) -> count of elements < x. No duplicates: insert pair{x, unique_id} for multiset behaviour
 template <class T> using OST = tree<T, null_type, less<T>, rb_tree_tag, tree_order_statistics_node_update>;
@@ -154,7 +153,7 @@ template <class T> void print_fp(T x, int precision = 15) {
 /********************************************************/
 /* Debug (compiled out if DEBUG_MODE is 0)      */
 /********************************************************/
-// debug stream: cerr locally (sent to dbg/1.txt), cout on LeetCode so it shows in the Stdout box
+// debug stream: cerr locally (everything goes to dbg/1.txt), cout on LeetCode so it shows in the Stdout box
 #if LC_LOCAL
 #define DOUT cerr
 #else
@@ -459,147 +458,6 @@ template <class Node> void freeTree(Node* root) {
 }
 
 /********************************************************/
-/* Math                                                 */
-/********************************************************/
-// Result type of mulmod/power: i64 for integer inputs, f64/f80 for floating inputs (f32 is promoted to f64)
-template <class... T> using NumR = conditional_t<is_floating_point_v<common_type_t<T...>>,
-  conditional_t<is_same_v<common_type_t<T...>, f32>, f64, common_type_t<T...>>, i64>;
-
-template <class R> inline R _md(R a, R m) {
-  if constexpr (is_floating_point_v<R>) a = fmod(a, m); else a %= m;
-  return a < 0 ? a + m : a;
-}
-
-// mulmod(a, b)    -> a * b, no mod. Integers: returns -1 if the product overflows i64. Floats: plain a * b
-// mulmod(a, b, m) -> a * b % m, no overflow even for m up to 9e18 (a and b already in [0, m)). Floats use fmod
-template <class A, class B> inline NumR<A, B> mulmod(A a, B b) {
-  using R = NumR<A, B>;
-  if constexpr (is_floating_point_v<R>) return (R)a * (R)b;
-  else { i64 r; return __builtin_mul_overflow((i64)a, (i64)b, &r) ? -1 : r; }
-}
-template <class A, class B, class M> inline NumR<A, B, M> mulmod(A a, B b, M m) {
-  using R = NumR<A, B, M>;
-  if constexpr (is_floating_point_v<R>) return fmod((R)a * (R)b, (R)m);
-  else {
-    if (m < (1LL << 31)) return (i64)a * (i64)b % (i64)m;
-    return (i64)((i128)a * b % m);
-  }
-}
-
-// power(b, e)    -> b^e, no mod. Integers: returns -1 if the result overflows i64 (or e < 0). Floats: plain result, e may be negative
-// power(b, e, m) -> b^e % m (e >= 0). Floats: fmod of the plain result, so precision drops if b^e is huge
-// power(2, 10) -> i64 | power(1.5, 3) -> f64 | power(1.5L, 3) -> f80
-template <class A> inline NumR<A> power(A b, i64 e) {
-  using R = NumR<A>;
-  if constexpr (is_floating_point_v<R>) {
-    bool neg = e < 0; if (neg) e = -e;
-    R r = 1, x = b;
-    for (; e > 0; e >>= 1, x *= x) if (e & 1) r *= x;
-    return neg ? 1 / r : r;
-  } else {
-    if (e < 0) return -1;
-    i64 r = 1, x = b;
-    while (e > 0) {
-      if ((e & 1) && __builtin_mul_overflow(r, x, &r)) return -1;
-      e >>= 1;
-      if (e > 0 && __builtin_mul_overflow(x, x, &x)) return -1;
-    }
-    return r;
-  }
-}
-template <class A, class M> inline NumR<A, M> power(A b, i64 e, M m) {
-  using R = NumR<A, M>;
-  if constexpr (is_floating_point_v<R>) return fmod(power((R)b, e), (R)m);
-  else {
-    R x = _md((R)b, (R)m), r = _md((R)1, (R)m);
-    for (; e > 0; e >>= 1, x = mulmod(x, x, (R)m)) if (e & 1) r = mulmod(r, x, (R)m);
-    return r;
-  }
-}
-inline i64 ceil_div(i64 a, i64 b) { return a / b + ((a % b != 0) && ((a < 0) == (b < 0))); }
-inline i64 floor_div(i64 a, i64 b) { return a / b - ((a % b != 0) && ((a < 0) != (b < 0))); }
-inline i64 isqrt(i64 n) {
-  if (n < 0) return -1;
-  i64 x = (i64)sqrtl((f80)n);
-  while ((i128)x * x > n) x--;
-  while ((i128)(x + 1) * (x + 1) <= n) x++;
-  return x;
-}
-
-// number type that reduces itself: Mint1 a = 5; a = a * 3 / 2; cout << a;  a.v is the raw value
-// / and inv() need a prime mod. Mint1 and Mint2 can't be mixed in one expression
-template <u32 M> struct ModInt {
-  u32 v;
-  constexpr ModInt(i64 x = 0) : v((u32)((x %= (i64)M) < 0 ? x + M : x)) {}
-  ModInt& operator+=(const ModInt& o) { v += o.v; if (v >= M) v -= M; return *this; }
-  ModInt& operator-=(const ModInt& o) { v += M - o.v; if (v >= M) v -= M; return *this; }
-  ModInt& operator*=(const ModInt& o) { v = (u64)v * o.v % M; return *this; }
-  ModInt pow(u64 e) const { ModInt r = 1, b = *this; for (; e; e >>= 1, b *= b) if (e & 1) r *= b; return r; }
-  ModInt inv() const { return pow(M - 2); }
-  ModInt& operator/=(const ModInt& o) { return *this *= o.inv(); }
-  friend ModInt operator+(ModInt a, const ModInt& b) { return a += b; }
-  friend ModInt operator-(ModInt a, const ModInt& b) { return a -= b; }
-  friend ModInt operator*(ModInt a, const ModInt& b) { return a *= b; }
-  friend ModInt operator/(ModInt a, const ModInt& b) { return a /= b; }
-  ModInt operator-() const { return ModInt() - *this; }
-  friend bool operator==(const ModInt& a, const ModInt& b) { return a.v == b.v; }
-  friend bool operator!=(const ModInt& a, const ModInt& b) { return a.v != b.v; }
-  friend bool operator<(const ModInt& a, const ModInt& b) { return a.v < b.v; }
-  friend bool operator>(const ModInt& a, const ModInt& b) { return a.v > b.v; }
-  friend bool operator<=(const ModInt& a, const ModInt& b) { return a.v <= b.v; }
-  friend bool operator>=(const ModInt& a, const ModInt& b) { return a.v >= b.v; }
-  friend istream& operator>>(istream& is, ModInt& a) { i64 x; is >> x; a = ModInt(x); return is; }
-  friend ostream& operator<<(ostream& os, const ModInt& a) { return os << a.v; }
-  template <class T, enable_if_t<is_integral_v<T>, int> = 0> explicit operator T() const { return v; }
-};
-using Mint1 = ModInt<1'000'000'007>;
-using Mint2 = ModInt<998'244'353>;
-// 64 bit version of ModInt, for mods that don't fit in 31 bits (up to ~9e18), slower.
-// same usage as Mint1: M18 a = 5; a = a * 3 / 2; cout << a;  / and inv() need a prime mod
-template <u64 M> struct ModInt64 {
-  u64 v;
-  constexpr ModInt64(i64 x = 0) : v((u64)((x %= (i64)M) < 0 ? x + (i64)M : x)) {}
-  ModInt64& operator+=(const ModInt64& o) { v += o.v; if (v >= M) v -= M; return *this; }
-  ModInt64& operator-=(const ModInt64& o) { v += M - o.v; if (v >= M) v -= M; return *this; }
-  ModInt64& operator*=(const ModInt64& o) { v = (u128)v * o.v % M; return *this; }
-  ModInt64 pow(u64 e) const { ModInt64 r = 1, b = *this; for (; e; e >>= 1, b *= b) if (e & 1) r *= b; return r; }
-  ModInt64 inv() const { return pow(M - 2); }
-  ModInt64& operator/=(const ModInt64& o) { return *this *= o.inv(); }
-  friend ModInt64 operator+(ModInt64 a, const ModInt64& b) { return a += b; }
-  friend ModInt64 operator-(ModInt64 a, const ModInt64& b) { return a -= b; }
-  friend ModInt64 operator*(ModInt64 a, const ModInt64& b) { return a *= b; }
-  friend ModInt64 operator/(ModInt64 a, const ModInt64& b) { return a /= b; }
-  ModInt64 operator-() const { return ModInt64() - *this; }
-  friend bool operator==(const ModInt64& a, const ModInt64& b) { return a.v == b.v; }
-  friend bool operator!=(const ModInt64& a, const ModInt64& b) { return a.v != b.v; }
-  friend bool operator<(const ModInt64& a, const ModInt64& b) { return a.v < b.v; }
-  friend bool operator>(const ModInt64& a, const ModInt64& b) { return a.v > b.v; }
-  friend bool operator<=(const ModInt64& a, const ModInt64& b) { return a.v <= b.v; }
-  friend bool operator>=(const ModInt64& a, const ModInt64& b) { return a.v >= b.v; }
-  friend istream& operator>>(istream& is, ModInt64& a) { i64 x; is >> x; a = ModInt64(x); return is; }
-  friend ostream& operator<<(ostream& os, const ModInt64& a) { return os << a.v; }
-  template <class T, enable_if_t<is_integral_v<T>, int> = 0> explicit operator T() const { return v; }
-};
-using M18 = ModInt64<1'000'000'000'000'000'009ULL>;
-
-/********************************************************/
-/* Solution                                             */
-/********************************************************/
-
-
-
-const bool _init = [] () {
-  ios_base::sync_with_stdio(false);
-  cin.tie(nullptr);
-
-
-
-  return true;
-}();
-
-
-
-/********************************************************/
 /* Local tests (LeetCode never compiles this part)      */
 /********************************************************/
 #if LC_LOCAL
@@ -625,25 +483,52 @@ template <class T> void check(const T& got, const type_identity_t<T>& want) {
   cout << '\n';
 }
 
-int main() {
+class Solution; // defined at the bottom of the file
+
+// runs before anything in the Solution section, so its dbg() output and time are logged too
+chrono::steady_clock::time_point _t0;
+const bool _local_setup = [] () {
+  ios_base::sync_with_stdio(false); // must come before redirecting, or it undoes the redirect
+  cin.tie(nullptr);
   cout << unitbuf; // keeps output visible even if the program crashes
   filesystem::create_directories("dbg");
   static auto* log_file = new ofstream("dbg/1.txt"); // never deleted: cerr uses it until exit
   cerr.rdbuf(log_file->rdbuf());
-  cout.rdbuf(log_file->rdbuf()); // results and show() go to the same file
-  Solution sol;
-#if DEBUG_MODE
-  auto begin = chrono::steady_clock::now();
-#endif
+  cout.rdbuf(log_file->rdbuf());
+  _t0 = chrono::steady_clock::now();
+  return true;
+}();
+
+// a template, so it can use Solution before the class is defined
+template <class S = Solution> void run_tests() {
+  S sol;
 
   // write your tests here, one { } block each
   {
 
   }
+}
 
+int main() {
+  run_tests();
 #if DEBUG_MODE
-  auto end = chrono::steady_clock::now();
-  cerr << "time: " << chrono::duration_cast<chrono::milliseconds>(end - begin).count() << " ms\n";
+  auto ms = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - _t0).count();
+  cerr << "time: " << ms << " ms\n";
 #endif
 }
 #endif
+
+/********************************************************/
+/* Solution: globals, precomputation, then class Solution */
+/********************************************************/
+
+
+
+const bool _init = [] () {
+  ios_base::sync_with_stdio(false);
+  cin.tie(nullptr);
+
+
+
+  return true;
+}();
