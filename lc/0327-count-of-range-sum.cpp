@@ -21,6 +21,7 @@ using namespace __gnu_pbds;
 /********************************************************/
 using u8 = uint8_t;   using u16 = uint16_t;  using u32 = uint32_t;  using u64 = uint64_t;
 using i8 = int8_t;    using i16 = int16_t;   using i32 = int32_t;   using i64 = int64_t;
+using ll = long long;
 #ifdef __SIZEOF_INT128__
 using u128 = __uint128_t;
 using i128 = __int128_t;
@@ -30,11 +31,14 @@ using i128 = i64;
 #endif
 using f32 = float;  using f64 = double;  using f80 = long double;
 
-using vi = vector<i64>; using vvi = vector<vi>;
+using vint = vector<int>; using vvint = vector<vint>;
+using vi = vector<i64>;  using vvi = vector<vi>;
+using vl = vector<ll>;   using vvl = vector<vl>;
 using vb = vector<bool>; using vvb = vector<vb>;
 using vc = vector<char>; using vvc = vector<vc>;
 using vs = vector<string>; using vvs = vector<vs>;
 using pii = pair<i64, i64>; using vpi = vector<pii>; using vvpi = vector<vpi>;
+using pll = pair<ll, ll>;   using vpl = vector<pll>; using vvpl = vector<vpl>;
 using tii = tuple<i64, i64, i64>; using vti = vector<tii>;
 
 struct chash {
@@ -537,16 +541,16 @@ class Solution {
   public:
   int countRangeSum(vector<int>& a, int lower, int upper) {
     int n = sz(a);
+    vi ps(n + 1, 0);
+    fo(i, 0, n) ps[i + 1] = ps[i] + a[i];
 
-    // method 1: compressed fenwick tree (can also use ordered set)
+    // method 1: compressed fenwick tree (can also use ordered set) O(n * log n)
     // 1-indexed prefix sums: ps[j] - ps[i] where i < j
     // lower <= ps[j] - ps[i] <= upper (res at j = how many i)
     // lower - ps[j] <= -ps[i] <= upper - ps[j]
     // ps[j] - upper <= ps[i] <= ps[j] - lower
 
     /*
-    vi ps(n + 1, 0);
-    fo(i, 0, n) ps[i + 1] = ps[i] + a[i];
     vi _ps(ps);
     sort(all(_ps));
     _ps.erase(unique(all(_ps)), _ps.end());
@@ -579,19 +583,42 @@ class Solution {
     return res;
     */
 
-    // method 2: merge sort
+    // method 2: merge sort on prefix sums O(n * log n)
+    // both left and right portions sorted and res calc
+    // let L,R = an element of left,right portion
+    // lower <= R - L <= upper
+    // for a R, count of L in [x:R - upper, y:R - lower]
+    // as R moves from small to big
+    // x <--> y both pointers move right to accomodate
 
     auto f = [&] (auto& self, int l, int r) -> i64 {
-      if (l == r) return lower <= a[l] && a[l] <= upper;
+      if (l == r) return 0; // atleast 2 el in both left,right sections
       int m = l + (r - l) / 2;
       i64 res = self(self, l, m) + self(self, m + 1, r);
 
       // calc
+      int x = l, y = l;
+      for (int k = m + 1; k <= r; k++) {
+        i64 R = ps[k];
+        while (x <= m && ps[x] < R - upper) x++;
+        while (y <= m && ps[y] <= R - lower) y++;
+        res += y - x;
+      }
 
       // merge
-      vector<int> t;
+      vi t; t.reserve(r - l + 1);
+      int i = l, j = m + 1;
+      while (i <= m && j <= r) {
+        if (ps[i] <= ps[j]) t.pb(ps[i++]);
+        else t.pb(ps[j++]);
+      }
+      while (i <= m) t.pb(ps[i++]);
+      while (j <= r) t.pb(ps[j++]);
+      copy(all(t), ps.begin() + l);
+
+      return res;
     };
 
-    return f(f, 0, n - 1);
+    return f(f, 0, n);
   }
 };

@@ -583,23 +583,33 @@ const bool _init = [] () {
 class Solution {
   public:
   long long distantSubarrays(vector<int>& a, int goal, int k) {
+
     int n = sz(a);
     i64 x = (i64)goal - k, y = (i64)goal + k;
     i64 T = (i64)n * (n + 1) / 2;
-    // res = subarrs with sum not in (x, y)
+
     // res = total subarrs - invalid subarrs
+    // invalid: x < sum < y
     // prefix sums:
     // x < cur - prev < y
     // x - cur < -prev < y - cur
     // cur - y < prev < cur - x
+    // note when k = 0: x = y
+    // x < sum < y: no subarr sum invalid
+    if (k == 0) return T;
 
     vi ps = { 0 };
     fo(i, 0, n) ps.pb(ps.back() + a[i]);
 
-    // use fenwick tree with coordinate compression for range count
+    // method 1: compressed fenwick tree (can also use ordered set) O(n * log n)
+    // for each cur, count previous prefix sums in (cur - y, cur - x)
+    // upper_bound and lower_bound because both boundaries are exclusive
+
+    /**
     vi cpy(ps);
     sort(all(cpy));
     cpy.erase(unique(all(cpy)), cpy.end());
+
     int m = sz(cpy);
     UMap<i64, int> id;
     fo(i, 0, m) id[cpy[i]] = i + 1; // 1-based for fenwick tree
@@ -608,28 +618,67 @@ class Solution {
     auto update = [&] (int i) -> void {
       for (; i <= m; i += i & -i) FT[i]++;
     };
+
     auto sum = [&] (int i) -> int {
       int r = 0;
       for (; i > 0; i -= i & -i) r += FT[i];
       return r;
     };
+
     auto cnt = [&] (i64 cur) -> i64 {
       int l = upper_bound(all(cpy), cur - y) - cpy.begin();
       int r = lower_bound(all(cpy), cur - x) - cpy.begin();
-      if (l == m || r == 0) return 0;
-      r--;
-      if (l > r) return 0;
-      // range [l, r] of cpy represent valid prev(s)
-      return sum(r + 1) - sum(l);
+      if (l >= r) return 0;
+      // compressed indices [l, r) represent valid prev(s)
+      return sum(r) - sum(l);
     };
 
     i64 invalid = 0;
-
     fo(i, 0, n + 1) {
       invalid += cnt(ps[i]);
       update(id[ps[i]]);
     }
 
+    return T - invalid;
+    */
+
+    // method 2: merge sort on prefix sums O(n * log n)
+    // both left and right portions sorted and invalid pairs counted
+    // let L,R = an element of left,right portion
+    // x < R - L < y
+    // for a R, count of L in (R - y, R - x)
+    // as R moves from small to big
+    // xptr <--> yptr both pointers move right to accommodate
+
+    auto f = [&] (auto& self, int l, int r) -> i64 {
+      if (l == r) return 0;
+      int m = l + (r - l) / 2;
+      i64 res = self(self, l, m) + self(self, m + 1, r);
+
+      // calc
+      int xptr = l, yptr = l;
+      for (int k = m + 1; k <= r; k++) {
+        i64 R = ps[k];
+        while (xptr <= m && ps[xptr] <= R - y) xptr++;
+        while (yptr <= m && ps[yptr] < R - x) yptr++;
+        res += yptr - xptr;
+      }
+
+      // merge
+      vi t; t.reserve(r - l + 1);
+      int i = l, j = m + 1;
+      while (i <= m && j <= r) {
+        if (ps[i] <= ps[j]) t.pb(ps[i++]);
+        else t.pb(ps[j++]);
+      }
+      while (i <= m) t.pb(ps[i++]);
+      while (j <= r) t.pb(ps[j++]);
+      copy(all(t), ps.begin() + l);
+
+      return res;
+    };
+
+    i64 invalid = f(f, 0, n);
     return T - invalid;
   }
 };
