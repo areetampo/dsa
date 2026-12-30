@@ -617,3 +617,4 @@ void solve() {
 
   cout << *max_element(all(dist)) << endl;
 }
+

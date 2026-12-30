@@ -21,6 +21,7 @@ using namespace __gnu_pbds;
 /********************************************************/
 using u8 = uint8_t;   using u16 = uint16_t;  using u32 = uint32_t;  using u64 = uint64_t;
 using i8 = int8_t;    using i16 = int16_t;   using i32 = int32_t;   using i64 = int64_t;
+using ll = long long;
 #ifdef __SIZEOF_INT128__
 using u128 = __uint128_t;
 using i128 = __int128_t;
@@ -30,11 +31,14 @@ using i128 = i64;
 #endif
 using f32 = float;  using f64 = double;  using f80 = long double;
 
-using vi = vector<i64>; using vvi = vector<vi>;
+using vint = vector<int>; using vvint = vector<vint>;
+using vi = vector<i64>;  using vvi = vector<vi>;
+using vl = vector<ll>;   using vvl = vector<vl>;
 using vb = vector<bool>; using vvb = vector<vb>;
 using vc = vector<char>; using vvc = vector<vc>;
 using vs = vector<string>; using vvs = vector<vs>;
 using pii = pair<i64, i64>; using vpi = vector<pii>; using vvpi = vector<vpi>;
+using pll = pair<ll, ll>;   using vpl = vector<pll>; using vvpl = vector<vpl>;
 using tii = tuple<i64, i64, i64>; using vti = vector<tii>;
 
 struct chash {

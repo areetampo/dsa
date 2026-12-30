@@ -38,6 +38,14 @@
         "isDefault": true
       },
       "detail": "compiler: C:\\msys64\\ucrt64\\bin\\g++.exe"
+    },
+    {
+      "label": "Warm up g++",
+      "type": "shell",
+      "command": "'#include <bits/stdc++.h>' | g++ -std=c++23 -x c++ -fsyntax-only -",
+      "runOptions": { "runOn": "folderOpen" },
+      "presentation": { "reveal": "never" },
+      "problemMatcher": []
     }
   ]
 }

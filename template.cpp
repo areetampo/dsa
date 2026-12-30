@@ -1,4 +1,9 @@
+// debug is switched off automatically on Codeforces, which defines ONLINE_JUDGE
+#ifdef ONLINE_JUDGE
+#define DEBUG_MODE 0
+#else
 #define DEBUG_MODE 1
+#endif
 #if !DEBUG_MODE
 #define NDEBUG
 #endif
@@ -24,12 +29,14 @@ using i128 = i64;
 #endif
 using f32 = float;  using f64 = double;  using f80 = long double;
 
-using vi = vector<i64>; using vvi = vector<vi>;
-using vl = vector<ll>; using vvl = vector<vl>;
+using vint = vector<int>; using vvint = vector<vint>;
+using vi = vector<i64>;  using vvi = vector<vi>;
+using vl = vector<ll>;   using vvl = vector<vl>;
 using vb = vector<bool>; using vvb = vector<vb>;
 using vc = vector<char>; using vvc = vector<vc>;
 using vs = vector<string>; using vvs = vector<vs>;
 using pii = pair<i64, i64>; using vpi = vector<pii>; using vvpi = vector<vpi>;
+using pll = pair<ll, ll>;   using vpl = vector<pll>; using vvpl = vector<vpl>;
 using tii = tuple<i64, i64, i64>; using vti = vector<tii>;
 
 struct chash {
