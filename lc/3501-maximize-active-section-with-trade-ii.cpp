@@ -615,22 +615,35 @@ class Solution {
     trav(Q, queries) {
       int L = Q[0], R = Q[1], zeros = 0;
 
-      // positions in rs, then convert to block numbers
+      // positions in rs
       int p = lower_bound(all(rs), L) - rs.begin();     // first >= L
       int q = upper_bound(all(rs), R) - rs.begin() - 1; // last <= R
-      auto [B1_start, B1_end] = (p & 1) ? make_pair(p, p + 1) : make_pair(p + 1, p + 2);
-      auto [B2_start, B2_end] = (q & 1) ? make_pair(q - 2, q - 1) : make_pair(q - 1, q);
-      int B1 = B1_start/2, B2 = B2_start/2; // 0,1,2.. block numbers
 
-      // at least two blocks touch the range
-      if (B1 < B2) {
-        // edge pairs
-        if (p < B1_start) smax(zeros, (rs[p]-L+1) + sp[0][B1]);
-        if (B2_end < q) smax(zeros, sp[0][B2] + (R-rs[]+1));
+      // p even: rs[p] is an end, so a block is cut by L
+      // q odd: rs[q] is a start, so a block is cut by R
+      bool cut_left = !(p & 1), cut_right = q & 1;
 
-        // inner pairs
-        smax(zeros, query(B1, B2));
+      // first and last FULL blocks inside [L, R]
+      int B1 = (cut_left ? p + 1 : p) / 2;
+      int B2 = (cut_right ? q - 2 : q - 1) / 2; // -1 if there is none
+
+      // lengths of the cut parts (used only if the flag is true)
+      int left_len = cut_left ? rs[p] - L + 1 : 0;
+      int right_len = cut_right ? R - rs[q] + 1 : 0;
+
+      // cut block + neighbouring full block
+      if (B1 <= B2) {
+        if (cut_left) smax(zeros, left_len + sp[0][B1]);
+        if (cut_right) smax(zeros, sp[0][B2] + right_len);
       }
+
+      // two cut blocks next to each other, no full block
+      if (cut_left && cut_right && B1 == B2 + 1) {
+        smax(zeros, left_len + right_len);
+      }
+
+      // pairs of full blocks
+      if (B1 < B2) smax(zeros, query(B1, B2 - 1));
 
       res.pb(ones + zeros);
     }
