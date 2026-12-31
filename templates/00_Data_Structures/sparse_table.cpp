@@ -38,8 +38,8 @@ struct SparseTable {
     // covering [i, i + 2^j - 1] by overlapping [i, i+2^(j-1)-1] with
     // [i+2^(j-1), i+2^j-1] — safe to overlap since min is idempotent.
     fo(j, 1, LOG) {
-      i64 lim = n - (1LL << j);
-      fo(i, 0, lim + 1)
+      i64 w = (1ll << (j - 1));
+      for (int i = 0; i + 2 * w - 1 < n; i++)
         st[j][i] = min(st[j - 1][i], st[j - 1][i + (1LL << (j - 1))]);
     }
   }

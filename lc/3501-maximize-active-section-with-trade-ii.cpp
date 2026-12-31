@@ -573,7 +573,7 @@ class Solution {
 
     // count 1s and record the start and end of every 0-block
     int ones = 0;
-    vi rs = { -1 };
+    vint rs = { -1 };
     fo(i, 0, n) {
       if (s[i] == '1') ones++;
       else if (i == 0 || s[i - 1] == '1') rs.pb(i), rs.pb(i); // new block
@@ -581,24 +581,35 @@ class Solution {
     }
     rs.pb(n);
 
-    // sp[0][i] = length of block i
-    // sp[j][i] = max pair sum over pairs i ... i + 2^(j-1) - 1, for j >= 1
+    // sp[0][i] = length of zero-block i.
+    // sp[1][i] = sum of lengths of blocks i and i+1 (one pair).
+    //
+    // sp[j][i] = maximum pair sum over 2^(j-1) consecutive pairs,
+    //            starting at pair index i, for j >= 1.
+    //
+    // Thus, sp[j] corresponds to normal sparse table level j-1.
     int m = (sz(rs) - 2) / 2, LOG = 2;
-    while ((1ll << (LOG - 1)) <= m) LOG++;
+    while ((1ll << (LOG - 1)) <= m - 1) LOG++;
     vvint sp(LOG, vint(m));
     fo(i, 0, m) sp[0][i] = rs[i * 2 + 2] - rs[i * 2 + 1] + 1;
-    fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1]; // single pairs
+    // Level 1: each entry represents exactly 1 pair.
+    fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1];
+    // Level j: combine two ranges of 2^(j-2) pairs.
+    // The second range starts w pairs after the first.
     fo(j, 2, LOG) {
-      int w = 1 << (j - 1); // pairs covered at this level
-      fo(i, 0, m - w) {
-        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + w / 2]);
+      i64 w = 1ll << (j - 2);
+      for (int i = 0; i + 2 * w <= m - 1; i++) {
+        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + w]);
       }
     }
 
-    // max pair sum over pair indices [l, r]
+    // Maximum pair sum over pair indices [l, r], inclusive.
     auto query = [&] (int l, int r) -> int {
       int k = _lg[r - l + 1];
-      return max(sp[k + 1][l], sp[k + 1][r - (1 << k) + 1]);
+      // k is the normal sparse table level (interval length 2^k).
+      // Our corresponding level is k+1 because sp[0] is an extra level.
+      int j = k + 1;
+      return max(sp[j][l], sp[j][r - (1 << k) + 1]);
     };
 
     vint res;
@@ -610,7 +621,7 @@ class Solution {
       int q = upper_bound(all(rs), R) - rs.begin() - 1; // last <= R
       int i = (p - 1) / 2, j = (q - 1) / 2;
 
-      if (j > i) { // at least two blocks touch the range
+      if (i < j) { // at least two blocks touch the range
         // length of block k clipped to [L, R]
         auto len = [&] (int k) {
           return min(rs[2 * k + 2], R) - max(rs[2 * k + 1], L) + 1;
