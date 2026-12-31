@@ -608,8 +608,7 @@ class Solution {
       int k = _lg[r - l + 1];
       // k is the normal sparse table level (interval length 2^k).
       // Our corresponding level is k+1 because sp[0] is an extra level.
-      int j = k + 1;
-      return max(sp[j][l], sp[j][r - (1 << k) + 1]);
+      return max(sp[k + 1][l], sp[k + 1][r - (1 << k) + 1]);
     };
 
     vint res;
@@ -619,19 +618,18 @@ class Solution {
       // positions in rs, then convert to block numbers
       int p = lower_bound(all(rs), L) - rs.begin();     // first >= L
       int q = upper_bound(all(rs), R) - rs.begin() - 1; // last <= R
-      int i = (p - 1) / 2, j = (q - 1) / 2;
+      auto [B1_start, B1_end] = (p & 1) ? make_pair(p, p + 1) : make_pair(p + 1, p + 2);
+      auto [B2_start, B2_end] = (q & 1) ? make_pair(q - 2, q - 1) : make_pair(q - 1, q);
+      int B1 = B1_start/2, B2 = B2_start/2; // 0,1,2.. block numbers
 
-      if (i < j) { // at least two blocks touch the range
-        // length of block k clipped to [L, R]
-        auto len = [&] (int k) {
-          return min(rs[2 * k + 2], R) - max(rs[2 * k + 1], L) + 1;
-        };
-
+      // at least two blocks touch the range
+      if (B1 < B2) {
         // edge pairs
-        zeros = max(len(i) + len(i + 1), len(j - 1) + len(j));
+        if (p < B1_start) smax(zeros, (rs[p]-L+1) + sp[0][B1]);
+        if (B2_end < q) smax(zeros, sp[0][B2] + (R-rs[]+1));
 
         // inner pairs
-        if (i + 1 <= j - 2) zeros = max(zeros, query(i + 1, j - 2));
+        smax(zeros, query(B1, B2));
       }
 
       res.pb(ones + zeros);
