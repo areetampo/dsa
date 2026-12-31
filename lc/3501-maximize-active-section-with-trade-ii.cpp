@@ -526,7 +526,33 @@ int main() {
 /* Solution: globals, precomputation, then class Solution */
 /********************************************************/
 
-vi _lg; // O(1) log2 calc
+/*
+ * LeetCode 3501: Maximize Active Section with Trade II
+ *
+ * IDEA
+ *   A trade removes a block of 1s enclosed by 0s, then fills a block of
+ *   0s with 1s. The net gain is the total length of two adjacent 0-blocks.
+ *
+ *       answer = (1s in whole string) + (best adjacent 0-block pair in [L, R])
+ *
+ * STORAGE
+ *   rs = [-1, s0, e0, s1, e1, ..., n]
+ *   Block k is [rs[2k+1], rs[2k+2]]. -1 and n are sentinels.
+ *
+ * QUERY
+ *   i = first block ending at or after L
+ *   j = last block starting at or before R
+ *   - j <= i: fewer than two blocks, so the gain is 0.
+ *   - Pairs (i, i+1) and (j-1, j) may be cut by L or R, so clip them.
+ *   - Pairs starting at i+1 ... j-2 are fully inside: use the sparse table.
+ *
+ * COMPLEXITY (m = number of 0-blocks, q = number of queries)
+ *   Build:   O(n + m log m)
+ *   Queries: O(q log m), from the binary searches. Range max is O(1).
+ *   Space:   O(n + m log m)
+ */
+
+vi _lg; // _lg[x] = floor(log2(x))
 
 const bool _init = [] () {
   ios_base::sync_with_stdio(false);
@@ -545,38 +571,57 @@ class Solution {
   vector<int> maxActiveSectionsAfterTrade(string s, vector<vector<int>>& queries) {
     int n = sz(s);
 
+    // count 1s and record the start and end of every 0-block
     int ones = 0;
-    vi rs = { -1 }; // 0 ranges: [-1, _,_ , _,_ , n]
+    vi rs = { -1 };
     fo(i, 0, n) {
       if (s[i] == '1') ones++;
-      else if (i == 0 || s[i - 1] == '1') rs.pb(i), rs.pb(i);
-      else rs.back() = i;
+      else if (i == 0 || s[i - 1] == '1') rs.pb(i), rs.pb(i); // new block
+      else rs.back() = i;                                    // extend block
     }
     rs.pb(n);
 
-    // sparse table for range max
-    int m = (sz(rs) - 2) / 2, LOG = 1;
-    while ((1ll << LOG) <= m) LOG++;
-    vvi sp(LOG, vi(m));
+    // sp[0][i] = length of block i
+    // sp[j][i] = max pair sum over pairs i ... i + 2^(j-1) - 1, for j >= 1
+    int m = (sz(rs) - 2) / 2, LOG = 2;
+    while ((1ll << (LOG - 1)) <= m) LOG++;
+    vvint sp(LOG, vint(m));
     fo(i, 0, m) sp[0][i] = rs[i * 2 + 2] - rs[i * 2 + 1] + 1;
-    fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1];
+    fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1]; // single pairs
     fo(j, 2, LOG) {
-      i64 lim = m - (1ll << j);
-      fo(i, 0, lim + 1) {
-        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + (1ll << (j - 1))]);
+      int w = 1 << (j - 1); // pairs covered at this level
+      fo(i, 0, m - w) {
+        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + w / 2]);
       }
     }
-    auto query = [&] (int l, int r) -> i64 {
-      i64 j = _lg[r - l + 1];
-      return max(sp[j][l], sp[j][r - (1ll << j) + 1]);
+
+    // max pair sum over pair indices [l, r]
+    auto query = [&] (int l, int r) -> int {
+      int k = _lg[r - l + 1];
+      return max(sp[k + 1][l], sp[k + 1][r - (1 << k) + 1]);
     };
 
     vint res;
     trav(Q, queries) {
-      int L = Q[0], R = Q[1], zeros;
-      int p = lower_bound(all(rs), L) - rs.begin();
-      int q = upper_bound(all(rs), R) - rs.begin() - 1;
-      if (p >= 2*m - 1 || ) zeros = 0;
+      int L = Q[0], R = Q[1], zeros = 0;
+
+      // positions in rs, then convert to block numbers
+      int p = lower_bound(all(rs), L) - rs.begin();     // first >= L
+      int q = upper_bound(all(rs), R) - rs.begin() - 1; // last <= R
+      int i = (p - 1) / 2, j = (q - 1) / 2;
+
+      if (j > i) { // at least two blocks touch the range
+        // length of block k clipped to [L, R]
+        auto len = [&] (int k) {
+          return min(rs[2 * k + 2], R) - max(rs[2 * k + 1], L) + 1;
+        };
+
+        // edge pairs
+        zeros = max(len(i) + len(i + 1), len(j - 1) + len(j));
+
+        // inner pairs
+        if (i + 1 <= j - 2) zeros = max(zeros, query(i + 1, j - 2));
+      }
 
       res.pb(ones + zeros);
     }
