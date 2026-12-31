@@ -546,18 +546,19 @@ class Solution {
     int n = sz(s);
 
     int ones = 0;
-    vi st, en; // 0 ranges
+    vi rs = { -1 }; // 0 ranges: [-1, _,_ , _,_ , n]
     fo(i, 0, n) {
       if (s[i] == '1') ones++;
-      else if (i == 0 || s[i - 1] == '1') st.pb(i), en.pb(i);
-      else en.back() = i;
+      else if (i == 0 || s[i - 1] == '1') rs.pb(i), rs.pb(i);
+      else rs.back() = i;
     }
+    rs.pb(n);
 
     // sparse table for range max
-    int m = sz(st), LOG = 1;
+    int m = (sz(rs) - 2) / 2, LOG = 1;
     while ((1ll << LOG) <= m) LOG++;
     vvi sp(LOG, vi(m));
-    fo(i, 0, m) sp[0][i] = en[i] - st[i] + 1;
+    fo(i, 0, m) sp[0][i] = rs[i * 2 + 2] - rs[i * 2 + 1] + 1;
     fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1];
     fo(j, 2, LOG) {
       i64 lim = m - (1ll << j);
@@ -573,12 +574,9 @@ class Solution {
     vint res;
     trav(Q, queries) {
       int L = Q[0], R = Q[1], zeros;
-      int p = lower_bound(all(st), L) - st.begin();
-      int q = lower_bound(all(en), R) - st.begin();
-      if (p == m) zeros = 0;
-      else if (st[p] == L) {
-
-      }
+      int p = lower_bound(all(rs), L) - rs.begin();
+      int q = upper_bound(all(rs), R) - rs.begin() - 1;
+      if (p >= 2*m - 1 || ) zeros = 0;
 
       res.pb(ones + zeros);
     }
