@@ -573,81 +573,16 @@ class Solution {
 
     // count 1s and record the start and end of every 0-block
     int ones = 0;
-    vint rs = { -1 };
+    vint st, en;
     fo(i, 0, n) {
       if (s[i] == '1') ones++;
-      else if (i == 0 || s[i - 1] == '1') rs.pb(i), rs.pb(i); // new block
-      else rs.back() = i;                                    // extend block
-    }
-    rs.pb(n);
-
-    // sp[0][i] = length of zero-block i.
-    // sp[1][i] = sum of lengths of blocks i and i+1 (one pair).
-    //
-    // sp[j][i] = maximum pair sum over 2^(j-1) consecutive pairs,
-    //            starting at pair index i, for j >= 1.
-    //
-    // Thus, sp[j] corresponds to normal sparse table level j-1.
-    int m = (sz(rs) - 2) / 2, LOG = 2;
-    while ((1ll << (LOG - 1)) <= m - 1) LOG++;
-    vvint sp(LOG, vint(m));
-    fo(i, 0, m) sp[0][i] = rs[i * 2 + 2] - rs[i * 2 + 1] + 1;
-    // Level 1: each entry represents exactly 1 pair.
-    fo(i, 0, m - 1) sp[1][i] = sp[0][i] + sp[0][i + 1];
-    // Level j: combine two ranges of 2^(j-2) pairs.
-    // The second range starts w pairs after the first.
-    fo(j, 2, LOG) {
-      i64 w = 1ll << (j - 2);
-      for (int i = 0; i + 2 * w <= m - 1; i++) {
-        sp[j][i] = max(sp[j - 1][i], sp[j - 1][i + w]);
-      }
+      else if (i == 0 || s[i - 1] == '1') st.pb(i), en.pb(i); // new block
+      else en.back() = i;                                    // extend block
     }
 
-    // Maximum pair sum over pair indices [l, r], inclusive.
-    auto query = [&] (int l, int r) -> int {
-      int k = _lg[r - l + 1];
-      // k is the normal sparse table level (interval length 2^k).
-      // Our corresponding level is k+1 because sp[0] is an extra level.
-      return max(sp[k + 1][l], sp[k + 1][r - (1 << k) + 1]);
-    };
+    // sparse table for range min
+    int m = sz(st);
+    
 
-    vint res;
-    trav(Q, queries) {
-      int L = Q[0], R = Q[1], zeros = 0;
-
-      // positions in rs
-      int p = lower_bound(all(rs), L) - rs.begin();     // first >= L
-      int q = upper_bound(all(rs), R) - rs.begin() - 1; // last <= R
-
-      // p even: rs[p] is an end, so a block is cut by L
-      // q odd: rs[q] is a start, so a block is cut by R
-      bool cut_left = !(p & 1), cut_right = q & 1;
-
-      // first and last FULL blocks inside [L, R]
-      int B1 = (cut_left ? p + 1 : p) / 2;
-      int B2 = (cut_right ? q - 2 : q - 1) / 2; // -1 if there is none
-
-      // lengths of the cut parts (used only if the flag is true)
-      int left_len = cut_left ? rs[p] - L + 1 : 0;
-      int right_len = cut_right ? R - rs[q] + 1 : 0;
-
-      // cut block + neighbouring full block
-      if (B1 <= B2) {
-        if (cut_left) smax(zeros, left_len + sp[0][B1]);
-        if (cut_right) smax(zeros, sp[0][B2] + right_len);
-      }
-
-      // two cut blocks next to each other, no full block
-      if (cut_left && cut_right && B1 == B2 + 1) {
-        smax(zeros, left_len + right_len);
-      }
-
-      // pairs of full blocks
-      if (B1 < B2) smax(zeros, query(B1, B2 - 1));
-
-      res.pb(ones + zeros);
-    }
-
-    return res;
   }
 };
