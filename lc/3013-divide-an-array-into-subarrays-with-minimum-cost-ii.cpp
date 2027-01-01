@@ -674,7 +674,7 @@ class Solution {
     k--;
 
     PQG<int> pq;
-    fo(i, 1, n) {
+    fo(i, 1, n ) {
       pq.push
     }
   }
