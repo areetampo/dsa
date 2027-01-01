@@ -667,6 +667,25 @@ class Solution {
   int minCost(vector<int>& a, int k) {
     int n = sz(a);
 
+    vi dp(n + 1, INF); // partition dp
+    // dp[r] = min cost of a[:r-1]
+    // = dp[l-1] + cost(a[l..r]) where 0 < l < r
+    dp[0] = 0;
 
+    fo(r, 1, n + 1) {
+      vi cnt(n, 0);
+      int trim_val = 0;
+      fr(l, r, 1) {
+        auto& c = cnt[a[l - 1]];
+        if (c == 1) trim_val += 2;
+        else if (c > 1) trim_val++;
+        c++;
+
+        int importance_val = k + trim_val;
+        smin(dp[r], dp[l - 1] + importance_val);
+      }
+    }
+
+    return dp[n];
   }
 };
