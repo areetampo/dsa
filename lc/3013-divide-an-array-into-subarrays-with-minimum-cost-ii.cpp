@@ -673,9 +673,49 @@ class Solution {
     // note subarrs can always be build as long as distance condition satisfied
     k--;
 
-    PQG<int> pq;
-    fo(i, 1, n ) {
-      pq.push
+    // maintain 2 multisets while traversing window i:i+d
+    // lo = low k elements
+    // hi = other elements
+    // multisets instead of pq/pqg as can remove/add a[idx] by looking it up
+
+    MSet<int> lo, hi;
+    i64 res = INF, cur = 0;
+
+    auto add = [&] (int x) -> void {
+      if (sz(lo) < k) {
+        cur += x;
+        lo.insert(x);
+      } else if (x < *prev(lo.end())) {
+        auto it = prev(lo.end());
+        hi.insert(*it);
+        cur -= *it;
+        lo.erase(it);
+        lo.insert(x);
+        cur += x;
+      } else hi.insert(x);
+    };
+    auto remove = [&] (int x) -> void {
+      auto it = lo.find(x);
+      if (it == lo.end()) {
+        hi.erase(hi.find(x)); // not *it as that deletes all occurences
+      } else {
+        cur -= *it;
+        lo.erase(it);
+      }
+      if (sz(lo) < k && !hi.empty()) {
+        auto it = hi.begin();
+        cur += *it;
+        lo.insert(*it);
+        hi.erase(it);
+      }
+    };
+
+    fo(i, 1, n) {
+      add(a[i]);
+      if (i - d - 1 > 0) remove(a[i - d - 1]);
+      if (i - d >= 1) smin(res, cur);
     }
+
+    return res + a[0];
   }
 };
