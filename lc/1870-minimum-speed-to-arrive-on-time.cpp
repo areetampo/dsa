@@ -664,9 +664,21 @@ const bool _init = [] () {
 
 class Solution {
   public:
-  int minSpeedOnTime(vector<int>& dist, double hour) {
-    int n = sz(dist);
+  int minSpeedOnTime(vector<int>& a, f64 time) {
+    int lo = 1, hi = 1e7; // res is int <= 1e7 guarnateed
+    while (lo <= hi) {
+      int speed = lo + (hi - lo) / 2;
 
+      f64 t = 0;
+      for (f64 i : a) {
+        // time rounded up before next train (not after last train)
+        if (fmod(t, 1.0)) t = (int)++t;
+        t += i / speed;
+      }
 
+      if (t <= time) hi = speed - 1;
+      else lo = speed + 1;
+    }
+    return lo > 1e7 ? -1 : lo;
   }
 };
