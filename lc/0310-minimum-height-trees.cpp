@@ -545,10 +545,33 @@ class Solution {
     // only these last 1 or 2 remaining nodes are root(s) of MHT
     // only 1 or 2 MHT possible
 
+    if (edges.empty()) return vint({ 0 }); // only 0 node
+
     vector<USet<int>> tree(n);
     trav(e, edges) {
       tree[e[0]].insert(e[1]);
       tree[e[1]].insert(e[0]);
     }
+
+    vint leaves;
+    fo(i, 0, n) if (sz(tree[i]) == 1) leaves.pb(i);
+
+    while (1) {
+      vint nxt_leaves;
+      // no need of set as a node is counted only once when it becomes a leaf
+
+      trav(i, leaves) {
+        trav(nb, tree[i]) {
+          tree[nb].erase(i);
+          if (sz(tree[nb]) == 1) nxt_leaves.pb(nb);
+        }
+      }
+
+      if (nxt_leaves.empty()) break;
+
+      leaves = move(nxt_leaves);
+    }
+
+    return leaves;
   }
 };
