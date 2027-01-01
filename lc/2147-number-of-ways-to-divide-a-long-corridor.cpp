@@ -673,16 +673,20 @@ class Solution {
     // between every pair of seats theres x values
     // partitions between those pairs = x+1
 
+    i64 res = 1;
     int i = 0;
+    // no partition before first pair of seats
     while (s[i] != 'S') i++;
-    i64 res = i;
     while (i < n) {
       i++;
       while (s[i] != 'S') i++;
       i++;
       int x = 0;
-      while (s[i] != 'S') x++, i++;
-      res = (res * x) % MOD1;
+      while (i < n && s[i] != 'S') x++, i++;
+
+      if (i != n) { // no partition after last pair of seats
+        res = (res * (x + 1)) % MOD1;
+      }
     }
 
     return res;
