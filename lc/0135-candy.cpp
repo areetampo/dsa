@@ -433,8 +433,10 @@ class Solution {
         if (v < 0 || v >= n) continue;
 
         if (a[v] > a[u]) {
-          smax(res[v], res[u] + 1);
-          if (--indeg[v] == 0) q.push(v);
+          if (--indeg[v] == 0) {
+            smax(res[v], res[u] + 1);
+            q.push(v);
+          }
         }
       }
     }
