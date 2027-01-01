@@ -545,7 +545,7 @@ class Solution {
     vi dp(n + 1, 0);
     dp[0] = 1;
     fo(i, 0, n) {
-      if (s[i] == '0' && (i == 0 || s[i - 1] > '2')) {
+      if (s[i] == '0' && (i == 0 || (s[i - 1] != '*' && s[i - 1] > '2'))) {
         return 0; // impossible configuration
       }
 
@@ -553,12 +553,25 @@ class Solution {
         int start = i - len + 1;
         string str = s.substr(start, len);
         if (str[0] == '0') continue;
+        i64 ds = dp[start];
 
-        vs valid;
-        if ()
-        int num = stoi(str);
-        if (1 <= num && num <= 26) {
-          dp[i + 1] += dp[start];
+        if (sz(str) == 1) {
+          if (str[0] == '*') {
+            dp[i + 1] += ds * 9;
+          } else dp[i + 1] += ds;
+        } else {
+          if (str[0] == '*' && str[1] == '*') {
+            dp[i + 1] = ds * 26;
+          } else if (str[0] == '*') {
+            if (str[1] > '6') dp[i + 1] += ds + 1;
+            else dp[i + 1] += ds + 2;
+          } else if (str[1] == '*') {
+            if (str[0] == '1') dp[i + 1] += ds + 10;
+            else if (str[0] == '2') dp[i + 1] += ds + 7;
+          } else {
+            int num = stoi(str);
+            if (1 <= num && num <= 26) dp[i + 1] += ds + 1;
+          }
         }
       }
     }
