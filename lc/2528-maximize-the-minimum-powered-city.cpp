@@ -694,11 +694,22 @@ class Solution {
 
       fo(i, 0, n) {
         cur += ls[i];
-        if (cur < req) {
-          if (req - cur > rem) {can = 0; break;}
-          else
+        if (cur >= req) continue;
+
+        i64 d = req - cur;
+        if (d > rem) { can = 0; break; }
+
+        rem -= d;
+        cur += d;
+        if (i + 2 * r + 1 <= n) {
+          ls[i + 2 * r + 1] -= d;
         }
       }
+
+      if (can) lo = req + 1;
+      else hi = req - 1;
     }
+
+    return hi;
   }
 };
