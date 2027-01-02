@@ -667,29 +667,29 @@ class Solution {
   int distributeCookies(vector<int>& a, int k) {
     int n = sz(a);
 
-    USet<int> taken(n);
-    iota(all(taken), 0);
+    sort(allr(a)); // assigning larger bags first tends to establish a good answer (res) earlier, making pruning more effective
+    vint v(k, 0); // cookies per child
     int res = imax;
 
-    auto dfs = [&] (auto&& self, int i, int k, int mx) -> void {
-      if (i == n || k == 0) {
-        if (i == n && k == 0) smin(res, mx);
+    auto dfs = [&] (auto&& self, int i) -> void {
+      if (i == n) {
+        smin(res, *max_element(all(v)));
         return;
       }
-      int total = 1 << sz(taken);
-      fo(mask, 1, total) {
-        if (sz(taken) - popcount(mask) < k - 1) continue;
-        auto t(taken);
-        int sum = 0;
-        for(int b = 0; (1 << b) <= mask; b++) {
-          
-          self(self, j + 1, k - 1, max(mx, sum));
-        }
+      if (*max_element(all(v)) >= res) return;
+
+      USet<int> seen; // children with identical current cookie counts are equivalent choices, assigning the next bag to either produces the same state
+      fo(j, 0, k) {
+        if (seen.count(v[j])) continue;
+        seen.insert(v[j]);
+
+        v[j] += a[i];
+        self(self, i + 1);
+        v[j] -= a[i];
       }
     };
 
-    dfs(dfs, 0, k, 0);
-
+    dfs(dfs, 0);
     return res;
   }
 };

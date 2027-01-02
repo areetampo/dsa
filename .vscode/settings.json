@@ -56,7 +56,7 @@
   "editor.scrollbar.verticalScrollbarSize": 40,
   "editor.scrollbar.horizontalScrollbarSize": 30,
   "editor.scrollbar.vertical": "visible",
-  "editor.scrollbar.horizontal": "visible",
+  "editor.scrollbar.horizontal": "hidden",
   "explorer.confirmDelete": false,
   "editor.wordWrap": "wordWrapColumn",
   "editor.wordWrapColumn": 95,
