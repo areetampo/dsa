@@ -691,3 +691,49 @@ class Solution {
     return res;
   }
 };
+
+/*
+ * FOLLOW-UP: robots need not be consecutive (pick any k)
+ *
+ * The sliding window no longer applies. Instead, fix an upper limit on
+ * charge time and pick the cheapest running costs within that limit.
+ *
+ * ORDER
+ *   Sort robots by charge time. Start with all of them available, then
+ *   lower the limit from the largest charge time to the smallest.
+ *
+ * TWO MULTISETS
+ *   lo  : selected running costs (k cheapest available)
+ *   hi  : other available running costs
+ *   sum : total of lo
+ *
+ * INVARIANTS (after rebalancing)
+ *   1. every value in lo <= every value in hi
+ *   2. limit + |lo| * sum <= budget, or lo is empty
+ *   3. |lo| is as large as possible for this limit
+ *
+ * AT EACH LIMIT
+ *   1. Shrink : while over budget, move largest of lo to hi.
+ *   2. Grow   : while limit + (|lo|+1) * (sum + min(hi)) <= budget,
+ *               move smallest of hi to lo.
+ *   3. Record : ans = max(ans, |lo|).
+ *   4. Remove : erase the current robot's running cost from the set
+ *               holding it (update sum if it was in lo).
+ *
+ * START
+ *   Put everything in lo. The first shrink restores the budget condition.
+ *
+ * DUPLICATES
+ *   Erase one occurrence via an iterator (erase by value removes all).
+ *   If the value is <= the max of lo, remove it from lo, else from hi.
+ *   This is safe even when equal values sit in both sets.
+ *
+ * WHY THE LIMIT IS SAFE
+ *   If the selection excludes the robot with the limiting charge time,
+ *   its cost is only overestimated, so every accepted set is valid.
+ *   The optimal set is evaluated when limit equals its max charge time.
+ *
+ * COMPLEXITY
+ *   O(n log n) time, O(n) space. Best k drops by at most 1 per removal,
+ *   so the total number of moves between the sets is O(n).
+ */
