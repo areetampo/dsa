@@ -665,21 +665,63 @@ const bool _init = [] () {
 class Solution {
   public:
   int minimizeArrayValue(vector<int>& a) {
-    int n = sz(a);
+    /*
+    * LeetCode 2439: Minimize Maximum of Array
+    *
+    * Operation: pick i > 0 with a[i] > 0, then a[i]-- and a[i-1]++.
+    * So value can only move from right to left.
+    *
+    * Key observation:
+    *   For the first i+1 elements, their sum can never decrease, because
+    *   nothing can move out of this prefix to the right. It can only gain
+    *   value from later elements, which doesn't help.
+    *
+    *   So the maximum of these i+1 elements is at least their average:
+    *       ceil(prefix[i] / (i+1))
+    *
+    * Why the bound is achievable (by induction):
+    *   Suppose the first i elements can all be kept <= mx.
+    *   Their free space is  x = mx*i - prefix[i-1].
+    *
+    *   - If a[i] <= mx, nothing needs to change.
+    *   - Else if a[i] - x <= mx, move the excess left into the free
+    *     space, and mx stays the same.
+    *   - Else the i+1 elements can't hold the total within mx, so level
+    *     them out. The new mx is ceil(prefix[i] / (i+1)).
+    *
+    *   All three cases are covered by:
+    *       mx = max(mx, ceil(prefix[i] / (i+1)))
+    *
+    * Example: a = [3, 7, 1, 6]
+    *   i   prefix   ceil(avg)   mx
+    *   0      3         3        3
+    *   1     10         5        5
+    *   2     11         4        5
+    *   3     17         5        5
+    *   Answer = 5
+    *
+    * Example: a = [100, 50, 10, 40]
+    *   i   prefix   ceil(avg)   mx
+    *   0     100       100      100
+    *   1     150        75      100
+    *   2     160        53      100
+    *   3     200        50      100
+    *   Answer = 100
+    *
+    * Time:  O(n)
+    * Space: O(1)
+    */
+    i64 prefix = 0; // prefix sum
+    i64 mx = 0; // smallest possible maximum so far
 
-    // transfer excess left
+    fo(i, 0, sz(a)) {
+      prefix += a[i];
 
-    int res = 0; // max el in final arr
-    for (int i = n - 2, next = a[n - 1]; i >= 0; i--) {
-      if (a[i] < next) {
-        int d = next - a[i];
-        // d even: can make a[i] = a[i+1]
-        // d odd: can make a[i] = a[i+1] + 1
-        next = a[i] + (d + 1) / 2;
-      } else next = a[i];
-      smax(res, next);
+      i64 avg = (prefix + i) / (i + 1); // ceil(prefix / (i + 1))
+
+      smax(mx, avg);
     }
 
-    return res;
+    return mx;
   }
 };
