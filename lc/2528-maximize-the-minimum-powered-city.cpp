@@ -667,6 +667,38 @@ class Solution {
   long long maxPower(vector<int>& a, int r, int k) {
     int n = sz(a);
 
-    
+    vi v(n + 1, 0); // line sweep for stations per city
+    fo(i, 0, n) {
+      v[max<int>(0, i - r)] += a[i];
+      if (i + r + 1 <= n) v[i + r + 1] -= a[i];
+    }
+
+    // binary search maximum possible minimum power of a city
+    // going left to right if city power >= req do nothing, else:
+    // req - city power > remaining k: not possible, else:
+    // stations planted for this and cities next of it
+    // at consider i the left endpoint that is station planted at i+r
+    // so it gives power to i..i+2r, note that i+r <= n-1 for station to be planted
+    // but if thats not possible (i+r >= n): plant at n-1: this gives power to i..n-1
+    // this gives power to x:max(0,n-1-r)..i..n-1, x..i-1:
+    // these previous cities already had req power so this only inc their power
+    // extra placed power stations directly added to cur and removed at i+2r+1
+    // keep track of cur power through line sweep
+
+    i64 lo = 1, hi = 1e18; // precise calc requires initial line sweep
+    while (lo <= hi) {
+      i64 req = lo + (hi - lo) / 2;
+      vi ls(v);
+      i64 cur = 0, rem = k;
+      bool can = 1;
+
+      fo(i, 0, n) {
+        cur += ls[i];
+        if (cur < req) {
+          if (req - cur > rem) {can = 0; break;}
+          else
+        }
+      }
+    }
   }
 };
